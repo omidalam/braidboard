@@ -54,10 +54,12 @@ svg.mj{display:inline-block;overflow:visible}
 .btn{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:7px 12px;min-height:38px;font-weight:500}
 .btn:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .btn:disabled{opacity:.4;cursor:default}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#0f1013);font-weight:600}
 .btn.ghost{background:none;border-style:dashed;width:100%;margin-top:6px}
 .btn.warn{border-color:color-mix(in srgb,var(--edit) 55%,var(--line));color:var(--edit)}
 .tbar select.btn{max-width:130px}
+.ibtn{display:inline-flex;align-items:center;gap:6px}
+.ibtn svg{flex:none}
 .btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
 .switch{display:inline-flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;min-height:38px}
 .switch input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
@@ -255,6 +257,7 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
   <button id="undo" class="btn" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" class="btn" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <label class="switch" title="Impose σ = σ⁻¹"><input type="checkbox" id="sym"><span>Symmetric</span></label>
+  <button id="theme" class="btn ibtn" aria-label="Theme"></button>
   <button id="flip" class="btn" title="Reading direction of composition"></button>
   <select id="preset" class="btn" aria-label="Open a diagram"></select>
   <button id="saveDef" class="btn" title="Open with this setup next time, on any device">Save as default</button>
@@ -1063,6 +1066,21 @@ $('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#undo').addEventListener('click',()=>jump(hi-1));
 $('#redo').addEventListener('click',()=>jump(hi+1));
 $('#sym').addEventListener('change',e=>{if(ui.mode==='rewrite'&&!ui.ctx){toast('Switch to Build to change the category',true);e.target.checked=!!st.symmetric;return}const ns=clone(st);ns.symmetric=e.target.checked;commit(ns,ns.symmetric?'Make the category symmetric (σ = σ⁻¹)':'Make the category braided again','edit')});
+/* theme: auto, light, dark */
+const THEMES=['auto','light','dark'],theme0=document.documentElement.getAttribute('data-theme');
+const ICON={auto:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg>',
+ light:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></g></svg>',
+ dark:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="currentColor"/></svg>'};
+let themeMode='auto';try{themeMode=localStorage.getItem('braidboard:theme')||'auto'}catch(e){}
+if(!THEMES.includes(themeMode))themeMode='auto';
+function applyTheme(){
+ const r=document.documentElement;
+ if(themeMode==='auto'){if(theme0)r.setAttribute('data-theme',theme0);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',themeMode);
+ const b=$('#theme'),lbl={auto:'Auto',light:'Light',dark:'Dark'}[themeMode];
+ b.innerHTML=ICON[themeMode]+lbl;b.title=`Theme: ${lbl}${themeMode==='auto'?' (follows your system)':''}. Click to change.`;
+}
+$('#theme').addEventListener('click',()=>{themeMode=THEMES[(THEMES.indexOf(themeMode)+1)%3];try{localStorage.setItem('braidboard:theme',themeMode)}catch(e){}applyTheme()});
+applyTheme();
 $('#flip').addEventListener('click',()=>{ui.flip=!ui.flip;persist();renderAll()});
 $('#preset').addEventListener('change',e=>{const v=e.target.value;e.target.value='';if(v==='mine'&&myDefault)setState(clone(myDefault),'Open my default',false);else if(PRE[v])setState(PRE[v].make(),'Open example: '+PRE[v].name,false)});
 $('#saveDef').addEventListener('click',saveDefault);
