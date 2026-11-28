@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braidboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[]},svg:{fontCache:'none'},startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>{window.__mjReady&&window.__mjReady()})}}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<style>
+/* VOICE   everyday research tool: quiet and exact, with the cords allowed to be vivid
+   IDEA    a plate from a knot table: coloured cords inked on white paper, rewritten by legal moves only
+   PICTURE the live string diagram, large, centre stage; crossings, boxes and the strings themselves draggable
+   COLOUR  white paper (graphite at night), ink, ultramarine for legal moves, amber for edits that change the morphism
+   TYPE    MathJax for names, STIX Two Text for mathematics in the chrome, Instrument Sans for controls
+   LAYOUT  objects, morphisms and relations left, diagram centre, algebra + moves + derivation right; diagram first when stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f1,#0f1013);
+--paper:light-dark(#ffffff,#17181d);
+--ink:light-dark(#15171c,#ececef);
+--mute:light-dark(#5c6170,#a3a7b4);
+--line:light-dark(#e2e3e7,#2b2d35);
+--soft:light-dark(#f1f1ee,#1f2027);
+--accent:light-dark(#2433ff,#8590ff);
+--edit:light-dark(#a85f00,#f2b04a);
+--rel:light-dark(#8a2fc4,#c99bff);
+--bad:light-dark(#cc2338,#ff6b7d);
+--good:light-dark(#0f7d53,#4fd39c);
+--rule:light-dark(#eef0f4,#22242c);
+--math:'STIX Two Text','Cambria Math','Times New Roman',serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.mj{display:inline-block;overflow:visible}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font:600 22px/1.05 var(--math);letter-spacing:-.01em;margin:0}
+.brand p{margin:0;color:var(--mute);font-size:13px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:600;min-height:36px;color:var(--mute)}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+.seg.small button{padding:4px 10px;min-height:30px;font-size:13px}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:7px 12px;min-height:38px;font-weight:500}
+.btn:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.ghost{background:none;border-style:dashed;width:100%;margin-top:6px}
+.btn.warn{border-color:color-mix(in srgb,var(--edit) 55%,var(--line));color:var(--edit)}
+.tbar select.btn{max-width:150px}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.switch{display:inline-flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;min-height:38px}
+.switch input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.switch input::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--paper);transition:transform .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(16px)}
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 340px;min-height:0}
+aside{overflow:auto;padding:4px 16px 24px;background:var(--paper)}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+aside section{padding:14px 0;border-bottom:1px solid var(--line)}
+aside section:last-child{border-bottom:0}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.h2row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.h2row h2{margin:0}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row label{font-size:14px}
+input[type=number],input.nm,input.ty,textarea{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 8px;font-size:16px}
+input[type=number]{width:72px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--c);border-radius:20px;padding:3px 10px 3px 4px;background:color-mix(in srgb,var(--c) 9%,var(--paper));min-height:36px;font-size:18px;color:var(--c)}
+.chip .grip{cursor:grab;color:var(--mute);font-size:12px;padding:0 2px;user-select:none}
+.chip .n{font-size:12px;color:var(--mute)}
+.chip .pick{position:relative;display:inline-flex;align-items:center}
+.chip select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.chip.drop{outline:2px dashed var(--accent)}
+.orow{display:grid;grid-template-columns:34px minmax(0,1fr) auto 34px;gap:6px;align-items:center;margin-bottom:6px}
+.prev{font-size:19px;min-width:22px;text-align:center}
+input[type=color]{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--paper);cursor:pointer}
+input.nm{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
+input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
+.del{width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:20px;border-radius:8px}
+.del:hover{background:var(--soft);color:var(--bad)}
+.mrow{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px;margin-bottom:8px}
+.mrow .orow{margin-bottom:6px}
+.mty{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.mty span{color:var(--mute)}
+.mprev{font-size:17px;margin-top:6px;color:var(--mute)}
+.rrow{border:1px solid var(--line);border-left:4px solid var(--rel);border-radius:10px;padding:8px;margin-bottom:8px}
+.rrow.cur{background:color-mix(in srgb,var(--rel) 8%,var(--paper))}
+.rtop{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:6px;align-items:center}
+.req{font-size:17px;margin:8px 0 6px;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px}
+.rstat{font-size:12px;margin-top:6px}
+.rstat.ok{color:var(--good)}
+.rstat.no{color:var(--bad)}
+#left.locked section.lockable{opacity:.45;pointer-events:none}
+.locknote{display:none;margin:14px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,var(--paper));font-size:14px}
+#left.locked .locknote{display:block}
+#stage{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0;background:var(--paper)}
+#ctxbar{display:none;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:8px 12px;background:color-mix(in srgb,var(--rel) 12%,var(--paper));border-bottom:1px solid color-mix(in srgb,var(--rel) 35%,var(--line))}
+#ctxbar.on{display:flex}
+#ctxbar .t{font-weight:600;color:var(--rel);display:flex;align-items:center;gap:6px}
+#ctxbar .t .mjw{font-size:19px;color:var(--ink)}
+#ctxbar .st{font-size:13px}
+#ctxbar .grow{flex:1}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tl{font-size:13px;color:var(--mute);margin-right:2px}
+.tool{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:5px 10px;min-height:38px;font-size:14px}
+.tool .mjw{font-size:18px}
+.tool .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.tool.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent)}
+.tool.simp{border-color:color-mix(in srgb,var(--good) 50%,var(--line));color:var(--good);font-weight:600}
+.tool svg{flex:none}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.grow{flex:1}
+.zb{min-width:38px;min-height:38px;border:1px solid var(--line);background:var(--paper);border-radius:9px;font-weight:600}
+.zv{font-size:13px;color:var(--mute);width:44px;text-align:center;font-variant-numeric:tabular-nums}
+#canvas{overflow:auto;display:flex;padding:12px;background:var(--paper);background-image:radial-gradient(var(--rule) 1.2px,transparent 1.3px);background-size:22px 22px}
+#dia{margin:auto;flex:none;display:block;user-select:none;-webkit-user-select:none}
+.status{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);min-height:38px}
+.status b{color:var(--accent);font-weight:600}
+.status.bad b{color:var(--bad)}
+/* diagram */
+#dia .rule{stroke:var(--rule);stroke-width:1}
+#dia .lnum{fill:var(--mute);font-size:12px;font-family:'Instrument Sans',sans-serif;text-anchor:middle;dominant-baseline:central}
+#dia path,#dia text{pointer-events:none}
+#dia .w{transition:opacity .15s}
+#dia.trace .w:not(.on){opacity:.18}
+#dia.trace .w.on{stroke-width:6px}
+#dia .sh{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:ew-resize;touch-action:none}
+#dia .gen{cursor:grab;touch-action:none}
+#dia .gen:active{cursor:grabbing}
+#dia .hit{fill:transparent;stroke:transparent;pointer-events:all}
+#dia .bx{pointer-events:all}
+#dia .ring{fill:none;stroke:transparent;stroke-width:1.6;pointer-events:none}
+#dia .gen:hover .hit{fill:color-mix(in srgb,var(--accent) 9%,transparent)}
+#dia .gen:hover .ring{stroke:color-mix(in srgb,var(--accent) 40%,transparent)}
+#dia .gen.sel .hit,#dia .gen.sel .ring{stroke:var(--accent);stroke-dasharray:4 3}
+#dia .gen.sel .hit{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
+#dia .gen.hl .hit,#dia .gen.hl .ring{stroke:var(--accent);stroke-width:2.4;stroke-dasharray:none;fill:color-mix(in srgb,var(--accent) 18%,transparent)}
+#dia .gen.flash .hit,#dia .gen.flash .ring{animation:pulse .9s ease-out}
+@keyframes pulse{0%{fill:color-mix(in srgb,var(--accent) 45%,transparent);stroke:var(--accent);stroke-width:3}100%{fill:transparent}}
+@media (prefers-reduced-motion:reduce){#dia .gen.flash .hit,#dia .gen.flash .ring{animation:none}.switch input,.switch input::after{transition:none}}
+#dia .gh-line{stroke:var(--accent);stroke-dasharray:6 6;opacity:.55}
+#dia .gh-box{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
+#dia .gh-t{fill:var(--bad);font:600 14px 'Instrument Sans',sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+#dia .empty{fill:var(--mute);font-size:14px;font-family:'Instrument Sans',sans-serif;text-anchor:middle}
+/* right panel */
+.math{font-size:19px;line-height:1.7;overflow-wrap:anywhere}
+.big{font-size:23px}
+.op{color:var(--mute);margin:0 .3em;font-family:var(--math)}
+.meta{font-size:13px;color:var(--mute);margin-top:4px}
+#expr{background:var(--soft);border-radius:10px;padding:10px 12px;margin-bottom:8px;max-height:240px;overflow:auto}
+.selhead{font-size:14px;margin:0 0 8px}
+.selhead .mjw{font-size:18px}
+.mv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;margin-bottom:6px;min-height:44px}
+.mv:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.mv .mk{font-size:12px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.mv.relm .mk{color:var(--rel);background:color-mix(in srgb,var(--rel) 12%,transparent)}
+.mv .mt{font-size:14px}
+.mv .mt svg.mj{font-size:16px}
+.mv .ar{font-size:18px;color:var(--mute)}
+.mv.blk{opacity:.65;cursor:not-allowed;border-style:dashed}
+.mv.blk .mk{color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,transparent)}
+.subh{font-size:12px;font-weight:600;color:var(--mute);margin:12px 0 6px}
+.edits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.edits span{font-size:13px;color:var(--edit)}
+#log{list-style:none;margin:0;padding:0;counter-reset:n}
+#log li{counter-increment:n;display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+#log li::before{content:counter(n);color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+#log li:hover{background:var(--soft)}
+#log li.cur{background:color-mix(in srgb,var(--accent) 11%,var(--paper))}
+#log li.future{opacity:.45}
+#log .tag{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap}
+#log .move .tag{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#log .edit .tag,#log .load .tag,#log .start .tag{color:var(--edit);background:color-mix(in srgb,var(--edit) 14%,transparent)}
+#log .rel .tag{color:var(--rel);background:color-mix(in srgb,var(--rel) 14%,transparent)}
+#log .style .tag{color:var(--mute);background:var(--soft)}
+#log svg.mj{font-size:15px}
+#dstat{font-size:12px;color:var(--good);font-weight:600;text-align:right}
+/* modal */
+#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:16px;z-index:20}
+#modal[hidden]{display:none}
+.mbox{background:var(--paper);border-radius:14px;width:min(760px,100%);max-height:calc(100% - 32px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 10px 40px #0004}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.mhead h3{margin:0;font:600 22px var(--math)}
+.mtabs{padding:0 16px 10px}
+.mbody{padding:0 16px;overflow:auto}
+.mbody textarea{width:100%;height:300px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.mbody img{max-width:100%;max-height:56vh;width:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:auto;background:#fff}
+.mfoot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px;align-items:center}
+.mfoot .hint{margin:0 0 0 auto}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.bad{background:var(--bad);color:#fff}
+@media(max-width:1100px){
+ body{overflow:auto;height:auto;display:block}
+ html{height:auto}
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #stage{grid-column:1/-1;height:min(74vh,780px);border-bottom:1px solid var(--line)}
+ #right{order:2;border-left:0}
+ #left{order:3;border-right:0;border-left:1px solid var(--line)}
+ aside{overflow:visible}
+}
+@media(max-width:640px){
+ main{grid-template-columns:minmax(0,1fr)}
+ #left{border-left:0;border-top:1px solid var(--line)}
+ #stage{height:68vh}
+ .brand p{display:none}
+ .top{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand">
+  <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M7 3C7 13 25 13 25 22" stroke="#3a57ff" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M25 3C25 11 18 13 16 14.5" stroke="#e63946" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M12.5 17C9 19 7 21 7 29" stroke="#e63946" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M25 22v7" stroke="#3a57ff" stroke-width="3.4" stroke-linecap="round"/></svg>
+  <div><h1>Braidboard</h1><p>String diagrams in a braided monoidal category</p></div>
+ </div>
+ <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-mode="build">Build</button><button data-mode="rewrite">Rewrite</button></div>
+ <div class="tbar">
+  <button id="undo" class="btn" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" class="btn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <label class="switch" title="Impose σ = σ⁻¹"><input type="checkbox" id="sym"><span>Symmetric</span></label>
+  <button id="flip" class="btn" title="Reading direction of composition"></button>
+  <select id="preset" class="btn" aria-label="Open a diagram"></select>
+  <button id="saveDef" class="btn" title="Open with this setup next time, on any device">Save as default</button>
+  <button id="exp" class="btn primary">Export</button>
+ </div>
+</header>
+<main>
+ <aside id="left">
+  <p class="locknote">Rewrite mode locks the morphism. Switch to Build to edit strings, objects and morphisms. Relations can still be edited.</p>
+  <section class="lockable">
+   <h2 id="inH">Input strings</h2>
+   <div class="row"><label for="nIn">Number of strings</label><input id="nIn" type="number" min="0" max="14"></div>
+   <div id="inChips" class="chips"></div>
+   <p class="hint">Click a chip to change its object. Drag the ⋮⋮ handle to reorder the strings.</p>
+  </section>
+  <section class="lockable">
+   <h2>Objects</h2>
+   <div id="objs"></div>
+   <button id="addObj" class="btn ghost">Add object</button>
+   <p class="hint">Names are LaTeX: <code>\mathcal{C}</code>, <code>V^*</code>, <code>X_1</code>.</p>
+  </section>
+  <section class="lockable">
+   <h2>Morphisms</h2>
+   <div id="mors"></div>
+   <button id="addMor" class="btn ghost">Add morphism</button>
+   <p class="hint">Domain and codomain as <code>A ⊗ B</code>, <code>A, B</code> or <code>A B</code>, using object names as typed. Use <code>I</code> or leave empty for the unit.</p>
+  </section>
+  <section>
+   <h2>Relations</h2>
+   <div id="rels"></div>
+   <div class="rbtns" style="margin-top:6px"><button id="addRel" class="btn sm">New relation</button><button id="addRelFrom" class="btn sm">New from this diagram</button></div>
+   <p class="hint">A relation equates two diagrams with the same boundary. It is applied wherever its pattern occurs, even when independent layers sit in between.</p>
+  </section>
+ </aside>
+ <section id="stage" aria-label="Diagram">
+  <div id="ctxbar"></div>
+  <div id="tools" class="tools"></div>
+  <div id="canvas"><svg id="dia" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="String diagram"></svg></div>
+  <div id="status" class="status"></div>
+ </section>
+ <aside id="right">
+  <section>
+   <h2 id="sigH">Morphism</h2>
+   <div id="sig" class="math big"></div>
+   <div id="meta" class="meta"></div>
+  </section>
+  <section>
+   <div class="h2row"><h2>Expression</h2><div class="seg small" id="exSeg"><button data-x="c">Compact</button><button data-x="l">Layered</button></div></div>
+   <div id="expr" class="math"></div>
+   <button id="copyTex" class="btn">Copy LaTeX</button>
+  </section>
+  <section>
+   <h2>Legal moves</h2>
+   <div id="moves"></div>
+  </section>
+  <section>
+   <div class="h2row"><h2>Derivation</h2><span id="dstat"></span></div>
+   <ol id="log"></ol>
+  </section>
+ </aside>
+</main>
+<div id="modal" hidden>
+ <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="mhead"><h3 id="mtitle">Export</h3><button class="del" id="mclose" aria-label="Close">×</button></div>
+  <div class="mtabs"><div class="seg" id="mseg"><button data-e="tikz">TikZ</button><button data-e="svg">SVG</button><button data-e="png">PNG</button><button data-e="json">JSON</button></div></div>
+  <div class="mbody" id="mbody"></div>
+  <div class="mfoot" id="mfoot"></div>
+ </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const S=76,H=92,MX=56,MY=40,STUB=34;
+const PAL=['#e63946','#3a57ff','#f0a000','#1f9e6e','#8f4fd6','#0ea5c6','#e0569b','#9a6a3a'];
+const GREEK={'α':'\\alpha','β':'\\beta','γ':'\\gamma','δ':'\\delta','ε':'\\varepsilon','η':'\\eta','θ':'\\theta','ι':'\\iota','κ':'\\kappa','λ':'\\lambda','μ':'\\mu','ν':'\\nu','π':'\\pi','ρ':'\\rho','σ':'\\sigma','τ':'\\tau','φ':'\\varphi','χ':'\\chi','ψ':'\\psi','ω':'\\omega','Δ':'\\Delta','Γ':'\\Gamma','Λ':'\\Lambda','Φ':'\\Phi','Ψ':'\\Psi','Ω':'\\Omega','Σ':'\\Sigma','Θ':'\\Theta','∇':'\\nabla'};
+const UNI={};for(const k in GREEK)UNI[GREEK[k].slice(1)]=k;Object.assign(UNI,{epsilon:'ϵ',phi:'ϕ',otimes:'⊗',circ:'∘',to:'→',infty:'∞',star:'⋆',dagger:'†',ast:'∗'});
+const $=q=>document.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uc=0;const uid=p=>p+(++uc).toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const rng=(n,f)=>Array.from({length:Math.max(0,n)},(_,t)=>f(t));
+const rd=v=>Math.round(v*10)/10;
+const tex=n=>[...String(n)].map(c=>GREEK[c]?GREEK[c]+' ':c).join('').trim();
+const M=t=>`⟦${t}⟧`;
+
+/* ---------- MathJax ---------- */
+const MJ={ready:false,cache:new Map(),pending:new Set()};
+function plain(t){
+ let s=String(t).replace(/\\(mathcal|mathbb|mathrm|mathbf|mathsf|mathfrak|operatorname|text|mathit|boldsymbol)\s*/g,'');
+ s=s.replace(/\\([a-zA-Z]+)/g,(m,w)=>UNI[w]||w).replace(/\^\{?\\?(-1)\}?/g,'⁻¹').replace(/[{}]/g,'').replace(/\\,|\\;|\\!|~/g,' ');
+ return s;
+}
+function mjRaw(t){
+ if(!MJ.ready)return null;const key=String(t);let c=MJ.cache.get(key);if(c)return c;
+ try{const node=MathJax.tex2svg(key,{display:false}),e=node.querySelector('svg');if(!e)return null;
+  c={vb:e.getAttribute('viewBox').split(/[\s,]+/).map(Number),inner:e.innerHTML};MJ.cache.set(key,c);return c}
+ catch(err){
+  if(err&&err.retry&&!MJ.pending.has(key)){MJ.pending.add(key);err.retry.then(()=>{MJ.pending.delete(key);soon()}).catch(()=>{})}
+  return null}
+}
+let soonT;function soon(){clearTimeout(soonT);soonT=setTimeout(()=>renderAll(),60)}
+function mj(t,color){
+ const c=mjRaw(t),col=color?` style="color:${color}"`:'';
+ if(!c)return `<span class="mjw"${col}><i style="font-family:var(--math)">${esc(plain(t))}</i></span>`;
+ const[x,y,w,h]=c.vb;
+ return `<span class="mjw"${col}><svg class="mj" xmlns="http://www.w3.org/2000/svg" viewBox="${c.vb.join(' ')}" style="width:${rd(w/100)/10}em;height:${rd(h/100)/10}em;vertical-align:${-rd((h+y)/100)/10}em" role="img" aria-label="${esc(t)}">${c.inner}</svg></span>`;
+}
+function mjW(t,fs){const c=mjRaw(t);return c?c.vb[2]/1000*fs:[...plain(t)].length*fs*0.55}
+function mjSVG(t,cx,cy,fs,color){
+ const c=mjRaw(t);
+ if(!c)return `<text x="${rd(cx)}" y="${rd(cy)}" fill="${color}" font-size="${fs}" font-family="'STIX Two Text','Times New Roman',serif" font-style="italic" text-anchor="middle" dominant-baseline="central">${esc(plain(t))}</text>`;
+ const w=c.vb[2]/1000*fs,h=c.vb[3]/1000*fs;
+ return `<svg x="${rd(cx-w/2)}" y="${rd(cy-h/2)}" width="${rd(w)}" height="${rd(h)}" viewBox="${c.vb.join(' ')}" color="${color}" style="color:${color}" overflow="visible">${c.inner}</svg>`;
+}
+function lab(str){return String(str).split(/⟦([\s\S]*?)⟧/).map((p,i)=>i%2?mj(p):esc(p)).join('')}
+window.__mjReady=()=>{MJ.ready=true;MJ.cache.clear();if(st)renderAll()};
+
+/* ---------- model ---------- */
+const mor=(s,id)=>s.morphisms.find(m=>m.id===id);
+const obj=(s,id)=>s.objects.find(o=>o.id===id);
+const oname=(s,id)=>{const o=obj(s,id);return o?o.name:'?'};
+const ocol=(s,id)=>{const o=obj(s,id);return o?o.color:'#888888'};
+const ar=(s,L)=>{if(L.kind==='x')return[2,2];const m=mor(s,L.mor);return m?[m.dom.length,m.cod.length]:[0,0]};
+const typesTxt=(s,ids)=>ids.length?ids.map(i=>oname(s,i)).join(' ⊗ '):'I';
+const typesTeX=(s,ids)=>ids.length?ids.map(i=>`{${tex(oname(s,i))}}`).join(' \\otimes '):'I';
+const OT='<span class="op">⊗</span>';
+const typesHTML=(s,ids)=>ids.length?ids.map(i=>mj(tex(oname(s,i)),ocol(s,i))).join(OT):mj('I');
+
+const o=(n,c)=>({id:n,name:n,color:PAL[c]});
+const mm=(id,name,dom,cod,c)=>({id,name,dom,cod,color:PAL[c]});
+const X=(pos,sign)=>({id:uid('x'),kind:'x',pos,sign});
+const B=(m,pos)=>({id:uid('b'),kind:'box',mor:m,pos});
+const rel=(name,li,ll,ri,rl)=>({id:uid('r'),name,lhs:{inputs:li,layers:ll},rhs:{inputs:ri,layers:rl}});
+const PRE={
+ example:{name:'Working example',make:()=>({objects:[o('A',0),o('B',1),o('C',2)],morphisms:[mm('f','f',['A'],['B'],3),mm('mu','\\mu',['B','A'],['C'],4),mm('eta','\\eta',[],['A'],5)],relations:[],inputs:['A','B','A'],layers:[B('f',0),X(1,1),B('mu',0),X(0,-1)],symmetric:false})},
+ monoid:{name:'Commutative monoid with relations',make:()=>({objects:[o('A',0)],morphisms:[mm('mu','\\mu',['A','A'],['A'],4),mm('eta','\\eta',[],['A'],5)],
+  relations:[rel('\\text{assoc}',['A','A','A'],[B('mu',0),B('mu',0)],['A','A','A'],[B('mu',1),B('mu',0)]),rel('\\text{unit}_L',['A'],[B('eta',0),B('mu',0)],['A'],[]),rel('\\text{unit}_R',['A'],[B('eta',1),B('mu',0)],['A'],[]),rel('\\text{comm}',['A','A'],[X(0,1),B('mu',0)],['A','A'],[B('mu',0)])],
+  inputs:['A','A','A'],layers:[X(0,1),B('mu',0),B('eta',1),B('mu',0),X(0,-1),X(0,1),B('mu',0)],symmetric:false})},
+ yb:{name:'Yang–Baxter',make:()=>({objects:[o('A',0),o('B',1),o('C',2)],morphisms:[],relations:[],inputs:['A','B','C'],layers:[X(0,1),X(1,1),X(0,1)],symmetric:false})},
+ blocked:{name:'Mixed signs: R III blocked',make:()=>({objects:[o('A',0),o('B',1),o('C',2)],morphisms:[],relations:[],inputs:['A','B','C'],layers:[X(0,1),X(1,-1),X(0,1)],symmetric:false})},
+ nat:{name:'Naturality',make:()=>({objects:[o('A',0),o('B',1),o('C',2)],morphisms:[mm('f','f',['A'],['B'],3)],relations:[],inputs:['A','C'],layers:[B('f',0),X(0,1)],symmetric:false})},
+ braid4:{name:'Four-strand braid',make:()=>({objects:[o('A',0),o('B',1),o('C',2),o('D',3)],morphisms:[],relations:[],inputs:['A','B','C','D'],layers:[X(0,1),X(2,-1),X(1,1),X(0,-1),X(2,1),X(1,-1),X(1,1),X(2,-1)],symmetric:false})},
+ blank:{name:'Blank, three strings',make:()=>({objects:[o('A',0),o('B',1),o('C',2)],morphisms:[mm('f','f',['A'],['B'],3)],relations:[],inputs:['A','B','C'],layers:[],symmetric:false})}
+};
+let st=null,hist=[],hi=-1,geo=null,myDefault=null;
+const ui={mode:'build',tool:null,sel:null,hl:new Set(),flash:new Set(),zoom:1,compact:true,flip:false,drag:null,mlist:[],etab:'tikz',ctx:null};
+
+function levels(s){
+ const lv=[s.inputs.slice()];
+ for(let k=0;k<s.layers.length;k++){
+  const L=s.layers[k],c=lv[k];
+  if(L.kind==='x'){
+   if(!(L.pos>=0&&L.pos+1<c.length))return{lv,err:{k,msg:`Layer ${k+1}: a crossing needs strings ${L.pos+1} and ${L.pos+2}.`}};
+   const n=c.slice();[n[L.pos],n[L.pos+1]]=[n[L.pos+1],n[L.pos]];lv.push(n);
+  }else{
+   const m=mor(s,L.mor);
+   if(!m)return{lv,err:{k,msg:`Layer ${k+1}: unknown morphism.`}};
+   const d=m.dom.length;
+   if(!(L.pos>=0&&L.pos+d<=c.length)||m.dom.some((t,i)=>c[L.pos+i]!==t))return{lv,err:{k,msg:`Layer ${k+1}: the strings under ${plain(m.name)} would no longer be ${plain(typesTxt(s,m.dom))}.`}};
+   lv.push(c.slice(0,L.pos).concat(m.cod,c.slice(L.pos+d)));
+  }
+ }
+ return{lv,err:null};
+}
+function genTeX(s,L,ta,tb){
+ if(L.kind==='box')return `{${tex(mor(s,L.mor).name)}}`;
+ const a=`{${tex(oname(s,ta))}}`,b=`{${tex(oname(s,tb))}}`;
+ return (s.symmetric||L.sign>0)?`\\sigma_{${a},${b}}`:`\\sigma^{-1}_{${b},${a}}`;
+}
+const genAt=(s,k,lv)=>{const L=s.layers[k];return M(genTeX(s,L,lv[k][L.pos],lv[k][L.pos+1]))};
+const idTeX=(s,ids)=>`1_{${typesTeX(s,ids)}}`;
+function slices(s,compact){
+ const{lv}=levels(s),out=[];let cur=null;
+ s.layers.forEach((L,k)=>{
+  const[m,n]=ar(s,L),q=L.pos;
+  if(compact&&cur){
+   let ok=true,sh=0;
+   for(const g of cur.gens){if(q+m<=g.pout){}else if(q>=g.pout+g.n)sh+=g.m-g.n;else{ok=false;break}}
+   if(ok){for(const g of cur.gens)if(q+m<=g.pout)g.pout+=n-m;cur.gens.push({L,m,n,pin:q+sh,pout:q});return}
+  }
+  cur={inT:lv[k],gens:[{L,m,n,pin:q,pout:q}]};out.push(cur);
+ });
+ return out;
+}
+function exprParts(s,compact){
+ const sl=slices(s,compact);
+ if(!sl.length)return[idTeX(s,s.inputs)];
+ return sl.map(x=>{
+  const T=x.inT,gs=x.gens.slice().sort((a,b)=>a.pin-b.pin),terms=[];let i=0;
+  for(const g of gs){if(g.pin>i)terms.push(idTeX(s,T.slice(i,g.pin)));terms.push(genTeX(s,g.L,T[g.pin],T[g.pin+1]));i=Math.max(i,g.pin+g.m)}
+  if(i<T.length)terms.push(idTeX(s,T.slice(i)));
+  const j=terms.join(' \\otimes ');
+  return terms.length>1&&sl.length>1?`(${j})`:j;
+ }).reverse();
+}
+const exprTeX=(s,c)=>exprParts(s,c).join(' \\circ ');
+
+/* ---------- legal moves ---------- */
+const V=d=>((d==='later')!==ui.flip)?'up':'down';
+const ARW=d=>((d==='later')!==ui.flip)?'↑':'↓';
+function interchange(s,j){
+ const A=s.layers[j],Bq=s.layers[j+1];if(!A||!Bq)return null;
+ const[ma,na]=ar(s,A),[mb,nb]=ar(s,Bq),p=A.pos,q=Bq.pos;let A2,B2;
+ if(q+mb<=p){B2={...Bq};A2={...A,pos:p+nb-mb}}
+ else if(q>=p+na){B2={...Bq,pos:q-na+ma};A2={...A}}
+ else return null;
+ const r=s.layers.slice();r[j]=B2;r[j+1]=A2;return r;
+}
+const mkX=(sg,pos)=>pos.map(pp=>({id:uid('x'),kind:'x',pos:pp,sign:sg}));
+function natMoves(s,b,lv){
+ const Ls=s.layers,L=Ls[b],[m,n]=ar(s,L),p=L.pos,sym=s.symmetric,res=[],fn=M(`{${tex(mor(s,L.mor).name)}}`);
+ const chain=(start,pos)=>{if(start<0)return null;let sg=null;for(let t=0;t<pos.length;t++){const g=Ls[start+t];if(!g||g.kind!=='x'||g.pos!==pos[t])return null;if(sg===null)sg=g.sign;else if(!sym&&g.sign!==sg)return null}return sg};
+ const add=(vdir,cnt,created,start,pos,wType,wRight,build)=>{
+  if(cnt===0&&created===0)return;
+  for(const sg of cnt>0?[chain(start,pos)]:[1,-1]){
+   if(sg===null)continue;
+   const r=build(sg),nb=r.find(g=>g.id===L.id),wOver=wRight?sg<0:sg>0,wn=M(`{${tex(oname(s,wType))}}`),removed=Ls.slice(start,start+cnt).map(g=>g.id);
+   res.push({kind:cnt===0?'NatZero':'Naturality',vdir,hdir:nb.pos>p?'right':'left',wOver,removed,ids:[L.id,...removed],layers:r,
+    label:cnt===0?`Slide ${fn} ${V(vdir)} across the ${wn} strand, which passes ${wOver?'over':'under'} it`:`Slide ${fn} ${V(vdir)} through the ${wn} strand`});
+  }
+ };
+ const W1=lv[b+1].length,W0=lv[b].length;
+ if(p+n<W1)add('later',n,m,b+1,rng(n,t=>p+n-1-t),lv[b+1][p+n],true,sg=>{const r=Ls.slice();r.splice(b,1+n,...mkX(sg,rng(m,t=>p+m-1-t)),{...L,pos:p+1});return r});
+ if(p>=1)add('later',n,m,b+1,rng(n,t=>p-1+t),lv[b+1][p-1],false,sg=>{const r=Ls.slice();r.splice(b,1+n,...mkX(sg,rng(m,t=>p-1+t)),{...L,pos:p-1});return r});
+ if(p>=1)add('earlier',m,n,b-m,rng(m,t=>p-1+m-1-t),lv[b][p-1],true,sg=>{const r=Ls.slice();r.splice(b-m,m+1,{...L,pos:p-1},...mkX(sg,rng(n,t=>p-1+n-1-t)));return r});
+ if(p+m<W0)add('earlier',m,n,b-m,rng(m,t=>p+t),lv[b][p+m],false,sg=>{const r=Ls.slice();r.splice(b-m,m+1,{...L,pos:p+1},...mkX(sg,rng(n,t=>p+t)));return r});
+ return res;
+}
+function wrapOne(s,b,lv,side,wOver){
+ const Ls=s.layers,L=Ls[b],[m,n]=ar(s,L),p=L.pos,fn=M(`{${tex(mor(s,L.mor).name)}}`);
+ if(m+n===0)return null;
+ if(side==='right'){if(p+m>=lv[b].length)return null;const wn=M(`{${tex(oname(s,lv[b][p+m]))}}`),s1=wOver?-1:1,r=Ls.slice();
+  r.splice(b,1,...mkX(s1,rng(m,t=>p+m-1-t)),{...L,pos:p+1},...mkX(-s1,rng(n,t=>p+t)));
+  return{kind:'Wrap',hdir:'right',wOver,ids:[L.id],layers:r,label:`Pass the ${wn} strand ${wOver?'over':'under'} ${fn}, moving ${fn} to its right`}}
+ if(p<1)return null;const wn=M(`{${tex(oname(s,lv[b][p-1]))}}`),s1=wOver?1:-1,r=Ls.slice();
+ r.splice(b,1,...mkX(s1,rng(m,t=>p-1+t)),{...L,pos:p-1},...mkX(-s1,rng(n,t=>p+n-2-t)));
+ return{kind:'Wrap',hdir:'left',wOver,ids:[L.id],layers:r,label:`Pass the ${wn} strand ${wOver?'over':'under'} ${fn}, moving ${fn} to its left`};
+}
+function r3At(s,t,L){
+ const Ls=s.layers,a=Ls[t],b=Ls[t+1],c=Ls[t+2];
+ if(!a||!b||!c||a.kind!=='x'||b.kind!=='x'||c.kind!=='x'||a.pos!==c.pos||Math.abs(a.pos-b.pos)!==1)return null;
+ const ok=s.symmetric||!(a.sign===c.sign&&b.sign!==a.sign);
+ const r=Ls.slice();r[t]={...c,pos:b.pos};r[t+1]={...b,pos:a.pos};r[t+2]={...a,pos:b.pos};
+ const ref=L||b,mine=r.find(g=>g.id===ref.id),hd=mine.pos>ref.pos?'right':'left';
+ return{kind:'R3',hdir:hd,ids:[a.id,b.id,c.id],layers:ok?r:null,blocked:!ok,
+  label:ok?`Yang–Baxter on layers ${t+1}–${t+3}`:`Yang–Baxter is blocked on layers ${t+1}–${t+3}: each strand is over one and under the other, so none is on top`};
+}
+function movesFor(s,k){
+ const Ls=s.layers,L=Ls[k];if(!L)return[];
+ const lv=levels(s).lv,sym=s.symmetric,out=[];
+ [[k,'later'],[k-1,'earlier']].forEach(([j,d])=>{
+  if(j<0||j+1>=Ls.length)return;const r=interchange(s,j);
+  if(r)out.push({kind:'Interchange',dir:d,ids:[Ls[j].id,Ls[j+1].id],layers:r,label:`Slide ${V(d)} past ${genAt(s,j===k?k+1:k-1,lv)}`});
+ });
+ if(L.kind==='x'){
+  [[k,'later'],[k-1,'earlier']].forEach(([j,d])=>{
+   const A=Ls[j],Bq=Ls[j+1];if(j<0||!A||!Bq||A.kind!=='x'||Bq.kind!=='x'||A.pos!==Bq.pos)return;
+   if(!sym&&A.sign===Bq.sign)return;
+   const r=Ls.slice();r.splice(j,2);
+   out.push({kind:'R2',dir:d,ids:[A.id,Bq.id],layers:r,label:`Cancel against ${genAt(s,j===k?k+1:k-1,lv)} ${V(d)}`});
+  });
+  for(let t=k-2;t<=k;t++){if(t<0)continue;const m=r3At(s,t,L);if(m)out.push(m)}
+  for(let b=Math.max(0,k-16);b<=Math.min(Ls.length-1,k+16);b++){
+   if(Ls[b].kind!=='box')continue;
+   for(const nm of natMoves(s,b,lv))if(nm.kind==='Naturality'&&nm.removed.includes(L.id))out.push({...nm,dir:nm.vdir==='later'?'earlier':'later',hdir:null});
+  }
+  if(sym)out.push({kind:'Flip',ids:[L.id],layers:Ls.map(g=>g.id===L.id?{...g,sign:-g.sign}:g),label:'Swap over and under (σ = σ⁻¹ in a symmetric category)'});
+ }else{
+  for(const nm of natMoves(s,k,lv))out.push({...nm,dir:nm.vdir});
+  for(const side of ['right','left'])for(const w of [true,false]){const m=wrapOne(s,k,lv,side,w);if(m)out.push(m)}
+ }
+ return out;
+}
+/* pattern matching up to interchange */
+const eqL=s=>(L,p,o)=>L&&L.kind===p.kind&&L.pos===p.pos+o&&(L.kind==='x'?(s.symmetric||L.sign===p.sign):L.mor===p.mor);
+function gather(s,a,o,pat){
+ let L=s.layers.slice();const ids=[],eq=eqL(s);
+ for(let t=0;t<pat.length;t++){
+  const idx=a+t;let found=false;
+  for(let j=idx;j<Math.min(L.length,idx+8)&&!found;j++){
+   let L2=L,ok=true;
+   for(let q=j-1;q>=idx;q--){const r=interchange({...s,layers:L2},q);if(!r){ok=false;break}L2=r}
+   if(ok&&eq(L2[idx],pat[t],o)){L=L2;ids.push(L2[idx].id);found=true}
+  }
+  if(!found)return null;
+ }
+ return{L,ids};
+}
+function relStatus(s,R){
+ const l=levels({...s,inputs:R.lhs.inputs,layers:R.lhs.layers}),r=levels({...s,inputs:R.rhs.inputs,layers:R.rhs.layers});
+ if(l.err||r.err)return{ok:false,msg:'One side no longer type-checks'};
+ const lo=l.lv[l.lv.length-1],ro=r.lv[r.lv.length-1],same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+ if(!R.lhs.layers.length&&!R.rhs.layers.length)return{ok:false,msg:'Both sides are identities. Edit a side to add something'};
+ if(!same(R.lhs.inputs,R.rhs.inputs))return{ok:false,msg:`Inputs differ: ${plain(typesTxt(s,R.lhs.inputs))} vs ${plain(typesTxt(s,R.rhs.inputs))}`};
+ if(!same(lo,ro))return{ok:false,msg:`Outputs differ: ${plain(typesTxt(s,lo))} vs ${plain(typesTxt(s,ro))}`};
+ return{ok:true,msg:`Usable: ${plain(typesTxt(s,R.lhs.inputs))} → ${plain(typesTxt(s,lo))}`};
+}
+function relMatches(s,R,P,Q,dir,opt){
+ const out=[],n=P.layers.length,w=P.inputs.length,lv=levels(s).lv,seen=opt.seen||new Set();
+ if(!n)return out;
+ for(let a=0;a+n<=s.layers.length;a++){const T=lv[a];
+  for(let o2=0;o2+w<=T.length;o2++){
+   if(P.inputs.some((x,i)=>T[o2+i]!==x))continue;
+   const g=gather(s,a,o2,P.layers);if(!g)continue;
+   if(opt.sel&&!g.ids.includes(opt.sel))continue;
+   const L=g.L.slice();L.splice(a,n,...Q.layers.map(x=>({...x,id:uid(x.kind==='x'?'x':'b'),pos:x.pos+o2})));
+   const key=JSON.stringify(L.map(x=>[x.kind,x.pos,x.sign,x.mor]));if(seen.has(key))continue;seen.add(key);
+   if(levels({...s,layers:L}).err)continue;
+   out.push({kind:'Rel',rel:R.id,ids:g.ids,layers:L,label:`Apply ${M(R.name)} ${dir==='→'?'left to right':'right to left'} at ${n===1?'layer '+(a+1):'layers '+(a+1)+'–'+(a+n)}`});
+   if(out.length>=(opt.limit||30))return out;
+  }}
+ return out;
+}
+function relMoves(s,opt){
+ const out=[],seen=new Set();
+ for(const R of s.relations||[]){
+  if(ui.ctx&&ui.ctx.rel===R.id)continue;if(!relStatus(s,R).ok)continue;
+  out.push(...relMatches(s,R,R.lhs,R.rhs,'→',{...opt,seen}),...relMatches(s,R,R.rhs,R.lhs,'←',{...opt,seen}));
+  if(out.length>=(opt.limit||30))break;
+ }
+ return out;
+}
+function simplify(s){
+ let cur={...s,layers:s.layers.slice()},r2=0;const rc={};
+ for(let step=0;step<400;step++){
+  let done=false;
+  for(let a=0;a<cur.layers.length&&!done;a++){const A=cur.layers[a];if(A.kind!=='x')continue;
+   const g=gather(cur,a,A.pos,[{kind:'x',pos:0,sign:A.sign},{kind:'x',pos:0,sign:-A.sign}]);
+   if(g){const L=g.L.slice();L.splice(a,2);cur={...cur,layers:L};r2++;done=true}}
+  if(done)continue;
+  for(const R of cur.relations||[]){
+   if(done||(ui.ctx&&ui.ctx.rel===R.id)||!relStatus(cur,R).ok)continue;
+   for(const[P,Q]of [[R.lhs,R.rhs],[R.rhs,R.lhs]]){
+    if(done||P.layers.length<=Q.layers.length)continue;
+    const m=relMatches(cur,R,P,Q,'→',{limit:1});
+    if(m.length){cur={...cur,layers:m[0].layers};rc[R.id]=(rc[R.id]||0)+1;done=true}
+   }
+  }
+  if(!done)break;
+ }
+ const parts=[];if(r2)parts.push(`cancelled ${r2} σσ⁻¹ pair${r2===1?'':'s'}`);
+ for(const id in rc){const R=s.relations.find(r=>r.id===id);parts.push(`applied ${M(R.name)}${rc[id]>1?' ×'+rc[id]:''}`)}
+ return{layers:cur.layers,changed:parts.length>0,label:'Simplify: '+parts.join(', ')};
+}
+/* moving strings */
+function strandMove(s,G,seg,k,right,alt){
+ const Ls=s.layers,id=seg.s,wOver=!alt,lvls=seg.lv.slice().sort((a,b)=>Math.abs(a-k)-Math.abs(b-k));
+ for(const q of lvls){const j=G.sid[q].indexOf(id),A=Ls[q-1],Bq=Ls[q];
+  if(j<0||!A||!Bq||A.kind!=='x'||Bq.kind!=='x'||A.pos!==Bq.pos||(!s.symmetric&&A.sign===Bq.sign))continue;
+  if((right&&j===A.pos)||(!right&&j===A.pos+1)){const r=Ls.slice();r.splice(q-1,2);return{kind:'R2',ids:[A.id,Bq.id],layers:r,label:'Pull the strand back: cancel σσ⁻¹'}}}
+ const r=seg.row;
+ if(seg.k==='id'&&r>=0&&r<Ls.length){
+  const C=Ls[r],jr=G.sid[r].indexOf(id),isX=(q,p)=>Ls[q]&&Ls[q].kind==='x'&&Ls[q].pos===p;
+  if(C.kind==='x'){
+   let t=null;if(right&&jr===C.pos-1&&isX(r-1,jr)&&isX(r+1,jr))t=r-1;if(!right&&jr===C.pos+2&&isX(r-1,jr-1)&&isX(r+1,jr-1))t=r-1;
+   if(t!==null){const m=r3At(s,t);if(m)return{...m,label:m.blocked?m.label:`Pass the strand across the crossing (Yang–Baxter, layers ${t+1}–${t+3})`}}
+  }else{
+   const[m]=ar(s,C),lv=levels(s).lv;
+   if(right&&jr===C.pos-1){const w=wrapOne(s,r,lv,'left',wOver);if(w)return w}
+   if(!right&&jr===C.pos+m){const w=wrapOne(s,r,lv,'right',wOver);if(w)return w}
+  }
+ }
+ const q=lvls[0],j=G.sid[q].indexOf(id),jn=right?j+1:j-1,W=G.lv[q].length;
+ if(j<0||jn<0||jn>=W)return null;
+ const i=Math.min(j,jn),s1=right?(wOver?1:-1):(wOver?-1:1),rr=Ls.slice(),a={id:uid('x'),kind:'x',pos:i,sign:s1},b={id:uid('x'),kind:'x',pos:i,sign:-s1};
+ rr.splice(q,0,a,b);
+ return{kind:'R2+',ids:[a.id,b.id],layers:rr,label:`Push the ${M(`{${tex(oname(s,G.lv[q][j]))}}`)} strand ${wOver?'over':'under'} its ${right?'right':'left'} neighbour (σσ⁻¹ = 1)`};
+}
+function pickMove(id,dx,dy,alt){
+ const s=view(),k=s.layers.findIndex(g=>g.id===id);if(k<0)return null;
+ const ax=Math.abs(dx)/S,ay=Math.abs(dy)/H;if(Math.max(ax,ay)<0.32)return null;
+ const ms=movesFor(s,k).filter(m=>!m.blocked);
+ if(ay>=ax){
+  const later=ui.flip?dy>0:dy<0,want=later?'later':'earlier',c=ms.filter(m=>m.dir===want);
+  for(const kd of ['Interchange','R2','Naturality','NatZero']){
+   let cs=c.filter(m=>m.kind===kd);if(kd==='NatZero')cs=cs.filter(m=>m.wOver===!alt);
+   if(cs.length>1){const pref=cs.find(m=>m.hdir===(dx>0?'right':'left'));if(pref)return pref}
+   if(cs.length)return cs[0];
+  }
+  return null;
+ }
+ const want=dx>0?'right':'left';
+ return ms.filter(m=>m.hdir===want&&(m.kind==='R3'||(m.kind==='Wrap'&&m.wOver===!alt)))[0]||null;
+}
+
+/* ---------- geometry ---------- */
+function relax(a){
+ for(let it=0;it<60;it++){let moved=false;for(let j=0;j+1<a.length;j++){const g=a[j+1]-a[j];if(g<S-0.05){const d=(S-g)/2;a[j]-=d;a[j+1]+=d;moved=true}}if(!moved)break}
+ for(let j=1;j<a.length;j++)if(a[j]<a[j-1]+S*0.98)a[j]=a[j-1]+S*0.98;
+}
+function geom(s){
+ const{lv}=levels(s),R=s.layers.length,fl=ui.flip;
+ const xs=[lv[0].map((_,j)=>j*S)],bc=[];
+ for(let k=0;k<R;k++){
+  const L=s.layers[k],pr=xs[k];let nx;
+  if(L.kind==='x')nx=pr.slice();
+  else{const[m,n]=ar(s,L),p=L.pos;let c;
+   if(m>0)c=(pr[p]+pr[p+m-1])/2;else if(!pr.length)c=0;else if(p===0)c=pr[0]-S;else if(p>=pr.length)c=pr[pr.length-1]+S;else c=(pr[p-1]+pr[p])/2;
+   bc[k]=c;nx=pr.slice(0,p).concat(rng(n,t=>c+(t-(n-1)/2)*S),pr.slice(p+m));}
+  relax(nx);xs.push(nx);
+ }
+ const boxes=[];let lo=Infinity,hi2=-Infinity;
+ xs.forEach(a=>a.forEach(v=>{lo=Math.min(lo,v);hi2=Math.max(hi2,v)}));
+ s.layers.forEach((L,k)=>{
+  if(L.kind!=='box')return;const Mo=mor(s,L.mor),[m,n]=ar(s,L),p=L.pos,a=xs[k],b=xs[k+1];
+  const im=m?(a[p]+a[p+m-1])/2:null,om=n?(b[p]+b[p+n-1])/2:null;
+  const cx=im!==null&&om!==null?(im+om)/2:(im!==null?im:(om!==null?om:bc[k]));
+  const span=Math.max(m?a[p+m-1]-a[p]:0,n?b[p+n-1]-b[p]:0);
+  const w=Math.max(span+S*0.62,mjW(tex(Mo.name),21)+28,S*0.6);
+  boxes[k]={cx,w,m,n};lo=Math.min(lo,cx-w/2);hi2=Math.max(hi2,cx+w/2);
+ });
+ if(lo===Infinity){lo=0;hi2=0}
+ const cw=hi2-lo,W=Math.max(cw+2*MX,300),ox=(W-cw)/2-lo;
+ const SB=R<2?STUB+(2-R)*H*0.55:STUB,base=MY+SB,Hh=R*H+2*base,Y=k=>base+(fl?k:R-k)*H,dsg=fl?-1:1;
+ const hs=[],gens=[],labels=[],sidAt=[];let sid=lv[0].map((_,j)=>'s'+j);sidAt.push(sid);
+ lv[0].forEach((t,j)=>{const x=xs[0][j]+ox;hs.push({x0:x,y0:Y(0)+dsg*SB,x1:x,y1:Y(0),c:t,s:sid[j],row:-1,lv:[0],k:'stub'});labels.push({x,y:Y(0)+dsg*(SB+16),t})});
+ s.layers.forEach((L,k)=>{
+  const a=xs[k],b=xs[k+1],y0=Y(k),y1=Y(k+1),T=lv[k],T1=lv[k+1],idseg=(j,j2)=>hs.push({x0:a[j]+ox,y0,x1:b[j2]+ox,y1,c:T[j],s:sid[j],row:k,lv:[k,k+1],k:'id'});
+  if(L.kind==='x'){const i=L.pos;
+   a.forEach((_,j)=>{if(j!==i&&j!==i+1)idseg(j,j)});
+   const left={x0:a[i]+ox,y0,x1:b[i+1]+ox,y1,c:T[i],s:sid[i],row:k,lv:[k,k+1],k:'xs'},right={x0:a[i+1]+ox,y0,x1:b[i]+ox,y1,c:T[i+1],s:sid[i+1],row:k,lv:[k,k+1],k:'xs'};
+   hs.push(left,right);
+   gens.push({id:L.id,k,kind:'x',over:L.sign>0?left:right,under:L.sign>0?right:left,cx:(a[i]+a[i+1]+b[i]+b[i+1])/4+ox,cy:(y0+y1)/2});
+   const ns=sid.slice();[ns[i],ns[i+1]]=[ns[i+1],ns[i]];sid=ns;
+  }else{
+   const Bx=boxes[k],p=L.pos,{m,n}=Bx,cx=Bx.cx+ox,cy=(y0+y1)/2,bh=H*0.44,inE=cy+dsg*bh/2,outE=cy-dsg*bh/2;
+   const pitch=c=>c>1?Math.min(S*0.95,(Bx.w-S*0.42)/(c-1)):0,pI=pitch(m),pO=pitch(n),bi=gens.length;
+   a.forEach((_,j)=>{if(j<p)idseg(j,j);else if(j>=p+m)idseg(j,j+n-m)});
+   for(let t=0;t<m;t++)hs.push({x0:a[p+t]+ox,y0,x1:cx+(t-(m-1)/2)*pI,y1:inE,c:T[p+t],s:sid[p+t],row:k,lv:[k],k:'in',bi});
+   const nid=rng(n,t=>'b'+L.id+'_'+t);
+   for(let t=0;t<n;t++)hs.push({x0:cx+(t-(n-1)/2)*pO,y0:outE,x1:b[p+t]+ox,y1,c:T1[p+t],s:nid[t],row:k,lv:[k+1],k:'out',bi});
+   const Mo=mor(s,L.mor);gens.push({id:L.id,k,kind:'box',cx,cy,w:Bx.w,h:bh,name:Mo.name,color:Mo.color});
+   sid=sid.slice(0,p).concat(nid,sid.slice(p+m));
+  }
+  sidAt.push(sid);
+ });
+ lv[R].forEach((t,j)=>{const x=xs[R][j]+ox;hs.push({x0:x,y0:Y(R),x1:x,y1:Y(R)-dsg*SB,c:t,s:sid[j],row:R,lv:[R],k:'stub'});labels.push({x,y:Y(R)-dsg*(SB+16),t})});
+ hs.forEach((g,i)=>g.i=i);
+ return{W,H:Hh,xs:xs.map(a=>a.map(v=>v+ox)),Y,base,hs,gens,labels,lv,R,sid:sidAt};
+}
+const pd=g=>{const m=(g.y0+g.y1)/2;return `M${rd(g.x0)} ${rd(g.y0)}C${rd(g.x0)} ${rd(m)} ${rd(g.x1)} ${rd(m)} ${rd(g.x1)} ${rd(g.y1)}`};
+function markup(G,s,o){
+ const wire=g=>`<path class="w" d="${pd(g)}" stroke="${ocol(s,g.c)}" stroke-width="4.6" fill="none" stroke-linecap="round" data-s="${esc(g.s)}" data-row="${g.row}"${o.screen?` data-h="${g.i}"`:''}/>`;
+ let h=o.screen?'':`<rect width="${G.W}" height="${G.H}" fill="${o.bg}"/>`;
+ if(o.screen){
+  for(let k=0;k<=G.R;k++)h+=`<line class="rule" x1="8" x2="${G.W-8}" y1="${G.Y(k)}" y2="${G.Y(k)}"/>`;
+  for(let k=0;k<G.R;k++)h+=`<text class="lnum" x="18" y="${(G.Y(k)+G.Y(k+1))/2}">${k+1}</text>`;
+ }
+ h+='<g class="wires">'+G.hs.filter(g=>g.k!=='xs').map(wire).join('')+'</g>';
+ if(o.screen)h+='<g>'+G.hs.map((g,i)=>`<path class="sh" d="${pd(g)}" data-i="${i}" data-s="${esc(g.s)}"/>`).join('')+'</g>';
+ G.gens.forEach((g,gi)=>{
+  const cls=o.screen?`${g.id===ui.sel?' sel':''}${ui.hl.has(g.id)?' hl':''}${ui.flash.has(g.id)?' flash':''}`:'';
+  if(g.kind==='x'){
+   h+=`<g class="gen x${cls}" data-id="${esc(g.id)}" data-gi="${gi}">${wire(g.under)}${s.symmetric?'':`<path class="halo" d="${pd(g.over)}"${o.screen?` data-h="${g.over.i}"`:''} stroke="${o.bg}" stroke-width="14" fill="none" pathLength="100" stroke-dasharray="0 17 66 17"/>`}${wire(g.over)}${o.screen?`<circle class="hit" cx="${rd(g.cx)}" cy="${rd(g.cy)}" r="19"/>`:''}</g>`;
+  }else{
+   const x=rd(g.cx-g.w/2),y=rd(g.cy-g.h/2);
+   h+=`<g class="gen box${cls}" data-id="${esc(g.id)}" data-gi="${gi}">${o.screen?`<rect class="ring" x="${x-6}" y="${y-6}" width="${rd(g.w+12)}" height="${rd(g.h+12)}" rx="14"/>`:''}<rect class="bx" x="${x}" y="${y}" width="${rd(g.w)}" height="${rd(g.h)}" rx="9" fill="${o.box}" stroke="${g.color}" stroke-width="2.4"/>${mjSVG(tex(g.name),g.cx,g.cy,21,o.ink)}</g>`;
+  }
+ });
+ for(const l of G.labels)h+=mjSVG(tex(oname(s,l.t)),l.x,l.y,19,ocol(s,l.t));
+ return h;
+}
+
+/* ---------- context and history ---------- */
+function curRel(){return ui.ctx?st.relations.find(r=>r.id===ui.ctx.rel):null}
+function view(){const R=curRel();if(!R){ui.ctx=null;return st}const sd=R[ui.ctx.side];return{...st,inputs:sd.inputs,layers:sd.layers}}
+function persist(){const off=Math.max(0,hist.length-150);try{localStorage.setItem('braidboard:v1',JSON.stringify({hist:hist.slice(off),hi:Math.max(0,hi-off),ui:{flip:ui.flip,compact:ui.compact,mode:ui.mode}}))}catch(e){}}
+function validate(ns){
+ const r=levels(ns);if(r.err)return r.err.msg;
+ for(const R of ns.relations||[])for(const sd of ['lhs','rhs']){const e=levels({...ns,inputs:R[sd].inputs,layers:R[sd].layers}).err;if(e)return `Relation ${plain(R.name)}: ${e.msg}`}
+ return null;
+}
+function commit(ns,label,kind){
+ const e=validate(ns);if(e){toast(e,true);return false}
+ hist.splice(hi+1);hist.push({s:clone(ns),label,kind});
+ if(hist.length>300)hist.splice(0,hist.length-300);
+ hi=hist.length-1;st=clone(ns);
+ const D=view();if(ui.sel&&!D.layers.some(g=>g.id===ui.sel))ui.sel=null;
+ persist();renderAll();return true;
+}
+function commitD(D2,label,kind){
+ const ns=clone(st);ns.objects=clone(D2.objects);ns.morphisms=clone(D2.morphisms);ns.symmetric=D2.symmetric;
+ const R=curRel();
+ if(!R){ns.inputs=clone(D2.inputs);ns.layers=clone(D2.layers);return commit(ns,label,kind)}
+ const nr=ns.relations.find(r=>r.id===R.id);nr[ui.ctx.side]={inputs:clone(D2.inputs),layers:clone(D2.layers)};
+ return commit(ns,`${M(R.name)} ${ui.ctx.side==='lhs'?'left':'right'} side: ${label}`,kind==='style'?'style':'rel');
+}
+function jump(i){if(i<0||i>=hist.length)return;hi=i;st=clone(hist[i].s);curRel();const D=view();if(ui.sel&&!D.layers.some(g=>g.id===ui.sel))ui.sel=null;persist();renderAll()}
+function applyMove(mv){
+ const D=view(),old=new Map(D.layers.map(g=>[g.id,g.pos+':'+g.sign]));
+ ui.flash=new Set(mv.layers.filter(g=>old.get(g.id)!==g.pos+':'+g.sign).map(g=>g.id));ui.hl=new Set();
+ if(commitD({...D,layers:clone(mv.layers)},mv.label,'move'))setTimeout(()=>{ui.flash=new Set();svg.querySelectorAll('.flash').forEach(e=>e.classList.remove('flash'))},950);
+}
+function setState(s,label,fresh){
+ ui.sel=null;ui.tool=null;ui.ctx=null;s.relations=s.relations||[];
+ if(fresh){hist=[{s:clone(s),label,kind:'start'}];hi=0;st=clone(s);persist();renderAll()}else commit(s,label,'load');
+ requestAnimationFrame(fit);
+}
+
+/* ---------- rendering ---------- */
+const svg=$('#dia');
+function renderSVG(){
+ cancelAnimationFrame(anim);anim=0;dm=null;
+ const D=view();geo=geom(D);const G=geo;svg.classList.remove('trace');
+ svg.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);svg.setAttribute('width',rd(G.W*ui.zoom));svg.setAttribute('height',rd(G.H*ui.zoom));
+ let h=markup(G,D,{screen:true,bg:'var(--paper)',box:'var(--paper)',ink:'var(--ink)'});
+ if(!D.inputs.length&&!D.layers.length)h+=`<text class="empty" x="${G.W/2}" y="${G.H/2}">Add input strings, or insert a state (a morphism from I)</text>`;
+ svg.innerHTML=h+'<g id="ghost"></g>';
+}
+function icoX(sg){const a='M3 3C3 9 15 9 15 15',b='M15 3C15 9 3 9 3 15';const ov=sg>0?a:b,un=sg>0?b:a;return `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${un}" stroke="currentColor" stroke-width="2" fill="none" opacity=".55"/><path d="${ov}" stroke="var(--paper)" stroke-width="6" fill="none" pathLength="100" stroke-dasharray="0 20 60 20"/><path d="${ov}" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>`}
+function renderCtx(){
+ const R=curRel(),e=$('#ctxbar');e.classList.toggle('on',!!R);if(!R){e.innerHTML='';return}
+ const stt=relStatus(st,R);
+ e.innerHTML=`<span class="t">Editing relation ${mj(R.name)}</span><div class="seg small" id="sideSeg"><button data-side="lhs" class="${ui.ctx.side==='lhs'?'on':''}">Left side</button><button data-side="rhs" class="${ui.ctx.side==='rhs'?'on':''}">Right side</button></div><button class="btn sm" id="copySide">Copy this side to the other</button><span class="st" style="color:${stt.ok?'var(--good)':'var(--bad)'}">${esc(stt.msg)}</span><span class="grow"></span><button class="btn sm primary" id="ctxDone">Back to diagram</button>`;
+}
+function renderTools(){
+ const t=ui.tool,on=c=>c?' on':'',D=view();let h='';
+ if(ui.mode==='build'||ui.ctx){
+  h+=`<span class="tl">Insert</span><button class="tool${on(t&&t.t==='x'&&t.sign>0)}" data-t="x" data-s="1" title="Crossing σ: the left strand passes over">${icoX(1)}<span class="mjw" style="font-family:var(--math);font-style:italic">σ</span></button><button class="tool${on(t&&t.t==='x'&&t.sign<0)}" data-t="x" data-s="-1" title="Crossing σ⁻¹: the right strand passes over">${icoX(-1)}<span class="mjw" style="font-family:var(--math);font-style:italic">σ⁻¹</span></button>`;
+  D.morphisms.forEach(m=>h+=`<button class="tool${on(t&&t.t==='box'&&t.mor===m.id)}" data-t="box" data-m="${esc(m.id)}" title="${esc(plain(m.name))} : ${esc(plain(typesTxt(D,m.dom)))} → ${esc(plain(typesTxt(D,m.cod)))}"><span class="sw" style="background:${m.color}"></span>${mj(tex(m.name))}</button>`);
+  h+='<span class="sep"></span>';
+ }
+ h+=`<button class="tool${on(t&&t.t==='pair')}" data-t="pair" data-s="1" title="Insert σσ⁻¹, which equals the identity">${icoX(1)}σσ⁻¹</button>`;
+ for(const R of D.relations||[]){
+  if(ui.ctx&&ui.ctx.rel===R.id||!relStatus(D,R).ok)continue;
+  for(const[side,other]of [['rhs','lhs'],['lhs','rhs']])if(!R[side].layers.length&&R[other].layers.length)h+=`<button class="tool${on(t&&t.t==='rel'&&t.rel===R.id)}" data-t="rel" data-r="${esc(R.id)}" data-side="${other}" title="Insert the other side of this relation where its side is an identity">+ ${mj(R.name)}</button>`;
+ }
+ h+=`<button class="tool simp" id="simp" title="Cancel σσ⁻¹ pairs and apply relations that shorten the diagram, until nothing changes">Simplify</button>`;
+ h+=`<span class="grow"></span><button class="zb" data-z="-" aria-label="Zoom out">−</button><span class="zv">${Math.round(ui.zoom*100)}%</span><button class="zb" data-z="+" aria-label="Zoom in">+</button><button class="zb" data-z="fit">Fit</button>`;
+ $('#tools').innerHTML=h;
+}
+function renderLeft(){
+ const D=view();
+ $('#left').classList.toggle('locked',ui.mode==='rewrite'&&!ui.ctx);
+ $('#inH').textContent=ui.ctx?`Input strings (${ui.ctx.side==='lhs'?'left':'right'} side of relation)`:'Input strings';
+ $('#nIn').value=D.inputs.length;
+ $('#inChips').innerHTML=D.inputs.map((id,j)=>`<span class="chip" style="--c:${ocol(D,id)}" data-chip="${j}"><span class="grip" draggable="true" data-grip="${j}" title="Drag to reorder">⋮⋮</span><span class="n">${j+1}</span><span class="pick">${mj(tex(oname(D,id)))}<select data-j="${j}" aria-label="Object on string ${j+1}">${D.objects.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></span></span>`).join('')||`<p class="hint">No strings: the domain is the unit I.</p>`;
+ $('#objs').innerHTML=D.objects.map(x=>`<div class="orow"><input type="color" value="${x.color}" data-oc="${esc(x.id)}" aria-label="Colour"><input class="nm" value="${esc(x.name)}" data-on="${esc(x.id)}" aria-label="LaTeX name of object" spellcheck="false"><span class="prev" style="color:${x.color}">${mj(tex(x.name))}</span><button class="del" data-od="${esc(x.id)}" aria-label="Delete object">×</button></div>`).join('');
+ $('#mors').innerHTML=D.morphisms.map(m=>`<div class="mrow" style="--c:${m.color}"><div class="orow"><input type="color" value="${m.color}" data-mc="${esc(m.id)}" aria-label="Colour"><input class="nm" value="${esc(m.name)}" data-mn="${esc(m.id)}" aria-label="LaTeX name of morphism" spellcheck="false"><span class="prev">${mj(tex(m.name))}</span><button class="del" data-md="${esc(m.id)}" aria-label="Delete morphism">×</button></div><div class="mty"><input class="ty" value="${esc(typesTxt(D,m.dom))}" data-mf="dom" data-mi="${esc(m.id)}" aria-label="Domain" spellcheck="false"><span>→</span><input class="ty" value="${esc(typesTxt(D,m.cod))}" data-mf="cod" data-mi="${esc(m.id)}" aria-label="Codomain" spellcheck="false"></div><div class="mprev">${mj(`${tex(m.name)}\\colon ${typesTeX(D,m.dom)}\\to ${typesTeX(D,m.cod)}`)}</div></div>`).join('')||'<p class="hint">No morphisms yet.</p>';
+ $('#rels').innerHTML=(st.relations||[]).map(R=>{const stt=relStatus(st,R),side=sd=>exprTeX({...st,inputs:R[sd].inputs,layers:R[sd].layers},true);
+  return `<div class="rrow${ui.ctx&&ui.ctx.rel===R.id?' cur':''}"><div class="rtop"><input class="nm" value="${esc(R.name)}" data-rn="${esc(R.id)}" aria-label="LaTeX name of relation" spellcheck="false"><span class="prev">${mj(R.name)}</span><button class="del" data-rd="${esc(R.id)}" aria-label="Delete relation">×</button></div><div class="req">${mj(side('lhs')+' = '+side('rhs'))}</div><div class="rbtns"><button class="btn sm" data-re="${esc(R.id)}" data-side="lhs">Edit left</button><button class="btn sm" data-re="${esc(R.id)}" data-side="rhs">Edit right</button></div><div class="rstat ${stt.ok?'ok':'no'}">${esc(stt.msg)}</div></div>`}).join('')||'<p class="hint" style="margin-top:0">No relations yet.</p>';
+}
+const KIND={Interchange:'Interchange',R2:'R II','R2+':'R II',R3:'R III',Naturality:'Naturality',NatZero:'Naturality',Wrap:'Nat. + R II',Flip:'Symmetry',Rel:'Relation'};
+function arrowOf(m){return m.blocked?'':m.dir?ARW(m.dir):m.hdir==='right'?'→':m.hdir==='left'?'←':''}
+function mvBtn(m,i){return `<button class="mv${m.blocked?' blk':''}${m.kind==='Rel'?' relm':''}" data-i="${i}"${m.blocked?' aria-disabled="true"':''}><span class="mk">${KIND[m.kind]}</span><span class="mt">${lab(m.label)}</span><span class="ar">${arrowOf(m)}</span></button>`}
+function renderRight(){
+ const D=view(),{lv}=levels(D),R=D.layers.length,Rl=curRel();
+ $('#sigH').innerHTML=Rl?`${ui.ctx.side==='lhs'?'Left':'Right'} side of ${mj(Rl.name)}`:'Morphism';
+ $('#sig').innerHTML=`${typesHTML(D,D.inputs)}<span class="op">→</span>${typesHTML(D,lv[R])}`;
+ const nx=D.layers.filter(g=>g.kind==='x').length;
+ $('#meta').textContent=`${R} layer${R===1?'':'s'} · ${nx} crossing${nx===1?'':'s'} · ${R-nx} box${R-nx===1?'':'es'}${D.symmetric?' · symmetric':''}`;
+ $('#expr').innerHTML=exprParts(D,ui.compact).map(p=>mj(p)).join('<span class="op">∘</span>');
+ $('#exSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.x==='c')===ui.compact));
+ const k=D.layers.findIndex(g=>g.id===ui.sel);let h='';ui.mlist=[];
+ if(k>=0){
+  const L=D.layers[k];ui.mlist=movesFor(D,k);const rm=relMoves(D,{sel:L.id,limit:12});
+  h+=`<p class="selhead">Selected ${lab(genAt(D,k,lv))} on layer ${k+1}</p>`;
+  h+=ui.mlist.length?ui.mlist.map(mvBtn).join(''):'<p class="hint">No built-in move here. Add a σσ⁻¹ pair or move a neighbour first.</p>';
+  if(rm.length){h+='<p class="subh">Your relations</p>'+rm.map((m,i)=>mvBtn(m,ui.mlist.length+i)).join('');ui.mlist=ui.mlist.concat(rm)}
+  if(ui.mode==='build'||ui.ctx)h+=`<div class="edits">${L.kind==='x'?'<button class="btn warn" id="eFlip">Flip over/under</button>':''}<button class="btn warn" id="eDel">Delete</button><span>These change the morphism</span></div>`;
+ }else{
+  h+=`<p class="hint" style="margin-top:0">Select a crossing or box to list its legal moves. Drag a crossing or box vertically to slide it, sideways for Yang–Baxter or to pass a strand over it. Drag a string sideways across as many strings as you like: hold S while it passes a string to go under that one, let go of S to go over the next. Drag a string back to pull it tight. Shift also means under.</p>`;
+  const rm=relMoves(D,{limit:12});ui.mlist=rm;
+  if(rm.length)h+='<p class="subh">Relations that apply</p>'+rm.map(mvBtn).join('');
+ }
+ $('#moves').innerHTML=h;
+ $('#log').innerHTML=hist.map((e,i)=>`<li class="${e.kind}${i===hi?' cur':''}${i>hi?' future':''}" data-i="${i}"><span class="tag">${e.kind==='move'?'move':e.kind==='style'?'style':e.kind==='rel'?'relation':'edit'}</span><span>${lab(e.label)}</span></li>`).join('');
+ let le=0;for(let i=0;i<=hi;i++)if(hist[i].kind!=='move'&&hist[i].kind!=='style')le=i;
+ let nm=0;for(let i=le+1;i<=hi;i++)if(hist[i].kind==='move')nm++;
+ $('#dstat').textContent=nm?`${nm} move${nm===1?'':'s'} · morphism unchanged`:'';
+}
+function renderHead(){
+ $('#modeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===ui.mode));
+ $('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1;
+ $('#sym').checked=!!st.symmetric;
+ $('#flip').textContent=ui.flip?'Reads top to bottom ↓':'Reads bottom to top ↑';
+ $('#preset').innerHTML=`<option value="">Open…</option>${myDefault?'<option value="mine">My default</option>':''}`+Object.entries(PRE).map(([k,p])=>`<option value="${k}">Example: ${esc(p.name)}</option>`).join('');
+}
+function hint(){
+ if(ui.tool)return `Click a level line to insert <b>${esc(toolLabel(ui.tool))}</b>. Press Esc to stop inserting.`;
+ if(ui.mode==='rewrite'&&!ui.ctx)return 'Rewrite mode: only moves that keep the morphism. Drag generators vertically, strings and crossings sideways (hold S to go under). Hover a string to trace it.';
+ return 'Pick something above to insert it. Drag crossings and boxes, or drag a string sideways (hold S to go under), to apply legal moves. Hover a string to trace it.';
+}
+function status(h,bad){const e=$('#status');e.innerHTML=h;e.classList.toggle('bad',!!bad)}
+function renderAll(){if(!st)return;renderHead();renderCtx();renderTools();renderLeft();renderRight();renderSVG();status(hint())}
+let tt;function toast(m,bad){const e=$('#toast');e.textContent=m;e.className='show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>e.className='',2800)}
+function setHL(ids){ui.hl=new Set(ids);svg.querySelectorAll('.gen').forEach(e=>e.classList.toggle('hl',ui.hl.has(e.dataset.id)))}
+function fit(){const c=$('#canvas');geo=geom(view());const z=Math.min((c.clientWidth-28)/geo.W,(c.clientHeight-28)/geo.H,1.6);ui.zoom=Math.max(0.3,Math.round(z*20)/20);renderTools();renderSVG()}
+
+/* ---------- inserting ---------- */
+function toolLabel(t){if(t.t==='x')return t.sign>0?'σ':'σ⁻¹';if(t.t==='pair')return 'σσ⁻¹';if(t.t==='rel'){const R=st.relations.find(r=>r.id===t.rel);return R?plain(R.name):''}const m=mor(st,t.mor);return m?plain(m.name):''}
+function toolLayers(t,pos){
+ if(t.t==='box')return[{id:uid('b'),kind:'box',mor:t.mor,pos}];
+ if(t.t==='pair')return[{id:uid('x'),kind:'x',pos,sign:1},{id:uid('x'),kind:'x',pos,sign:-1}];
+ if(t.t==='rel'){const R=st.relations.find(r=>r.id===t.rel);return R?R[t.side].layers.map(x=>({...x,id:uid('g'),pos:x.pos+pos})):[]}
+ return[{id:uid('x'),kind:'x',pos,sign:t.sign}];
+}
+function toSvg(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function ghostAt(p){
+ const G=geo,t=ui.tool,D=view();if(!G||!t)return null;const R=G.R;
+ let k=Math.round(ui.flip?(p.y-G.base)/H:R-(p.y-G.base)/H);k=Math.max(0,Math.min(R,k));
+ const T=G.lv[k],Xs=G.xs[k],y=G.Y(k),cands=[];let what='',dom=null;
+ if(t.t==='x'||t.t==='pair'){
+  if(T.length<2)return{k,y,ok:false,x:p.x,msg:'A crossing needs two strings at this level'};
+  for(let i=0;i+1<T.length;i++)cands.push({pos:i,x0:Xs[i],x1:Xs[i+1]});what=t.t==='pair'?'pair':'crossing';
+ }else{
+  if(t.t==='rel'){const Rl=st.relations.find(r=>r.id===t.rel);if(!Rl)return null;dom=Rl[t.side].inputs;what=plain(Rl.name)}
+  else{const m=mor(D,t.mor);if(!m)return null;dom=m.dom;what=plain(m.name)}
+  const d=dom.length;
+  if(d===0){const gx=i=>!Xs.length?G.W/2:i===0?Xs[0]-S/2:i>=Xs.length?Xs[Xs.length-1]+S/2:(Xs[i-1]+Xs[i])/2;for(let i=0;i<=T.length;i++)cands.push({pos:i,x0:gx(i),x1:gx(i)})}
+  else for(let q=0;q+d<=T.length;q++)if(dom.every((x,i)=>T[q+i]===x))cands.push({pos:q,x0:Xs[q],x1:Xs[q+d-1]});
+  if(!cands.length)return{k,y,ok:false,x:p.x,msg:`No ${plain(typesTxt(D,dom))} side by side at this level`};
+ }
+ cands.sort((a,b)=>Math.abs((a.x0+a.x1)/2-p.x)-Math.abs((b.x0+b.x1)/2-p.x));
+ const c=cands.find(c=>{const L=D.layers.slice();L.splice(k,0,...toolLayers(t,c.pos));return !levels({...D,layers:L}).err});
+ if(!c)return{k,y,ok:false,x:p.x,msg:`Inserting ${what} here would change strings that later layers need`};
+ return{k,y,ok:true,...c};
+}
+function drawGhost(gh){
+ const g=svg.querySelector('#ghost');if(!g)return;if(!gh){g.innerHTML='';return}
+ let h=`<line class="gh-line" x1="8" x2="${geo.W-8}" y1="${gh.y}" y2="${gh.y}"/>`;
+ if(!gh.ok)h+=`<text class="gh-t" x="${rd(Math.min(Math.max(gh.x,170),geo.W-170))}" y="${gh.y-16}">${esc(gh.msg)}</text>`;
+ else{const x0=gh.x0-S*0.32,w=gh.x1-gh.x0+S*0.64,t=ui.tool;
+  const tx=t.t==='x'?(t.sign>0?'\\sigma':'\\sigma^{-1}'):t.t==='pair'?'\\sigma\\sigma^{-1}':t.t==='rel'?(st.relations.find(r=>r.id===t.rel)||{}).name||'':tex((mor(st,t.mor)||{}).name||'');
+  h+=`<rect class="gh-box" x="${rd(x0)}" y="${gh.y-17}" width="${rd(w)}" height="34" rx="10"/>${mjSVG(tx,(gh.x0+gh.x1)/2,gh.y,18,'var(--accent)')}`}
+ g.innerHTML=h;
+}
+function insertAt(gh){
+ const t=ui.tool,D=view(),T=levels(D).lv[gh.k],Ls=toolLayers(t,gh.pos),L=D.layers.slice();L.splice(gh.k,0,...Ls);
+ const D2={...D,layers:L};
+ if(t.t==='pair'||t.t==='rel'){ui.flash=new Set(Ls.map(g=>g.id));
+  const lbl=t.t==='pair'?`Insert σσ⁻¹ on strings ${gh.pos+1}, ${gh.pos+2} at level ${gh.k} (equals the identity)`:`Insert by ${M(st.relations.find(r=>r.id===t.rel).name)} at level ${gh.k}`;
+  commitD(D2,lbl,'move');setTimeout(()=>{ui.flash=new Set()},950);return}
+ commitD(D2,`Insert ${M(genTeX(D,Ls[0],T[gh.pos],T[gh.pos+1]))} at level ${gh.k}`,'edit');
+}
+
+/* ---------- events: diagram ---------- */
+/* ---------- elastic strings ---------- */
+const NS='http://www.w3.org/2000/svg',RM=matchMedia('(prefers-reduced-motion: reduce)');
+let anim=0,dm=null,raf=0;
+const rub=(d,L)=>L*Math.tanh(d/L);
+const sstep=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+function buildDM(){dm={paths:[...svg.querySelectorAll('[data-h]')].map(el=>({el,i:+el.dataset.h})),gens:[...svg.querySelectorAll('.gen[data-gi]')].map(el=>({el,gi:+el.dataset.gi,circ:el.querySelector('.hit')}))}}
+function applyDeform(G,F){
+ if(!dm)return;
+ for(const{el,i}of dm.paths){const g=G.hs[i];if(!g)continue;const ym=(g.y0+g.y1)/2;
+  const P=(x,y,e)=>{if((g.k==='in'&&e===1)||(g.k==='out'&&e===0))return F.box(g.bi);if(g.k==='stub'&&((g.row<0&&e===0)||(g.row>=0&&e===1)))return[0,0];return F.pt(x,y,g)};
+  const a=P(g.x0,g.y0,0),b=P(g.x0,ym,.5),c=P(g.x1,ym,.5),d=P(g.x1,g.y1,1);
+  el.setAttribute('d',`M${rd(g.x0+a[0])} ${rd(g.y0+a[1])}C${rd(g.x0+b[0])} ${rd(ym+b[1])} ${rd(g.x1+c[0])} ${rd(ym+c[1])} ${rd(g.x1+d[0])} ${rd(g.y1+d[1])}`)}
+ for(const{el,gi,circ}of dm.gens){const g=G.gens[gi];if(!g)continue;const[dx,dy]=F.box(gi),tr=`translate(${rd(dx)} ${rd(dy)})`;if(g.kind==='box')el.setAttribute('transform',tr);else if(circ)circ.setAttribute('transform',tr)}
+}
+function genField(G,gi,amp){
+ const T=G.gens[gi],sx=0.85*S,sy=0.75*H;
+ const w=(x,y)=>{let dx,dy;if(T.kind==='box'){dx=Math.max(0,Math.abs(x-T.cx)-T.w/2);dy=Math.max(0,Math.abs(y-T.cy)-T.h/2)}else{dx=x-T.cx;dy=y-T.cy}return Math.exp(-(dx*dx/(2*sx*sx)+dy*dy/(2*sy*sy)))};
+ return{pt:(x,y)=>{const k=w(x,y);return[amp[0]*k,amp[1]*k]},box:i=>{if(i===gi)return amp;const g=G.gens[i];if(!g)return[0,0];const k=w(g.cx,g.cy);return[amp[0]*k,amp[1]*k]}};
+}
+function strandField(G,s,gy,ax){
+ const pins=[];for(const g of G.hs){if(g.s!==s)continue;if(g.k==='in')pins.push(g.y1);if(g.k==='out')pins.push(g.y0);if(g.k==='stub')pins.push(g.row<0?g.y0:g.y1)}
+ const RR=1.7*H;let lo=gy-RR,hi=gy+RR;for(const p of pins){if(p<=gy)lo=Math.max(lo,p);if(p>=gy)hi=Math.min(hi,p)}lo=Math.min(lo,gy-6);hi=Math.max(hi,gy+6);
+ const w=y=>{if(y<=lo||y>=hi)return 0;const u=y<gy?(y-lo)/(gy-lo):(hi-y)/(hi-gy);return u*(2-u)};
+ return{pt:(x,y,g)=>g.s===s?[ax*w(y),0]:[0,0],box:()=>[0,0],w};
+}
+function xAt(G,s,y){
+ let best=null,bd=Infinity;
+ for(const g of G.hs){if(g.s!==s)continue;
+  for(let i=0;i<=24;i++){const t=i/24,e=3*t*t-2*t*t*t,yy=g.y0+(g.y1-g.y0)*(1.5*t*(1-t)+t*t*t),xx=g.x0+(g.x1-g.x0)*e,d=Math.abs(yy-y);if(d<bd){bd=d;best=xx}}}
+ return bd<H?best:null;
+}
+function liftStrand(s){
+ let o=svg.querySelector('#dragO');
+ if(!o){o=document.createElementNS(NS,'g');o.id='dragO';const els=[...svg.querySelectorAll(`.wires path.w[data-s="${CSS.escape(s)}"]`)];
+  for(const el of els){const h=el.cloneNode();h.setAttribute('class','dhalo');h.setAttribute('stroke','var(--paper)');h.setAttribute('stroke-width','13');h.setAttribute('stroke-linecap','butt');h.removeAttribute('data-s');o.appendChild(h)}
+  for(const el of els)o.appendChild(el);
+  const t=document.createElementNS(NS,'g');t.id='dragT';svg.querySelector('#ghost').before(o);svg.querySelector('#ghost').before(t)}
+}
+function layerOver(d,ids){
+ const key=ids.join('|');if(key===d.lk)return;d.lk=key;
+ const t=svg.querySelector('#dragT');if(!t)return;let h='',c='';
+ for(const g of geo.hs){if(!ids.includes(g.s)||g.k==='xs'||g.row<d.k-3||g.row>d.k+2)continue;
+  h+=`<path d="${pd(g)}" stroke="var(--paper)" stroke-width="13" fill="none"/>`;c+=`<path d="${pd(g)}" stroke="${ocol(view(),g.c)}" stroke-width="4.6" fill="none" stroke-linecap="round"/>`}
+ t.innerHTML=h+c;
+}
+function nbrs(d,right){const W=geo.sid[d.k].length,out=[];for(let m=1;;m++){const q=right?d.j+m:d.j-m;if(q<0||q>=W)break;out.push({q,id:geo.sid[d.k][q],dist:Math.abs(geo.xs[d.k][q]-geo.xs[d.k][d.j])})}return out}
+function fingerMove(s,G,d,right,flags){
+ const j=d.j,n=flags.length,Ls=s.layers,fw=[],bk=[],names=[];
+ for(let m=0;m<n;m++){const under=flags[m],pos=right?j+m:j-1-m,sg=right?(under?-1:1):(under?1:-1);
+  fw.push({id:uid('x'),kind:'x',pos,sign:sg});bk.unshift({id:uid('x'),kind:'x',pos,sign:-sg});
+  names.push(`${under?'under':'over'} ${M(`{${tex(oname(s,G.lv[d.k][right?j+1+m:j-1-m]))}}`)}`)}
+ const r=Ls.slice();r.splice(d.k,0,...fw,...bk);
+ return{kind:'R2+',ids:[...fw,...bk].map(x=>x.id),layers:r,label:`Push the ${M(`{${tex(oname(s,G.lv[d.k][j]))}}`)} strand ${names.join(', then ')} (nested σσ⁻¹ = 1)`};
+}
+function settle(G,mk,amp,restore){
+ cancelAnimationFrame(anim);anim=0;
+ if(RM.matches||Math.hypot(amp[0],amp[1])<1.5){if(restore)renderSVG();return}
+ if(!dm)buildDM();const t0=performance.now();
+ const step=now=>{const t=(now-t0)/1000;
+  if(t>0.8){applyDeform(G,mk([0,0]));anim=0;if(restore)renderSVG();else dm=null;return}
+  const k=Math.exp(-t/0.13)*Math.cos(2*Math.PI*t/0.46);applyDeform(G,mk([amp[0]*k,amp[1]*k]));anim=requestAnimationFrame(step)};
+ anim=requestAnimationFrame(step);
+}
+function pickStrand(d,dx,dy,alt){
+ if(Math.abs(dx)<S*0.32||Math.abs(dy)>Math.abs(dx)*1.3)return null;
+ const seg=geo.hs[d.seg];if(!seg)return null;
+ const base=strandMove(view(),geo,seg,d.k,dx>0,alt);
+ if(base&&base.kind!=='R2+'&&d.passes.length<=1)return base;
+ if(d.passes.length)return fingerMove(view(),geo,d,dx>0,d.passes);
+ return null;
+}
+function dragUpdate(){
+ const d=ui.drag;if(!d)return;
+ const dx=(d.cx-d.x)/ui.zoom,dy=(d.cy-d.y)/ui.zoom,alt=d.mods||ui.keyS;let c;
+ if(d.type==='gen'){d.amp=[rub(dx,1.2*S),rub(dy,1.0*H)];c=pickMove(d.id,dx,dy,alt)}
+ else{
+  d.ax=rub(dx,5*S);const right=dx>0;if(right!==d.right){d.right=right;d.passes=[]}
+  const nb=nbrs(d,right),passed=nb.filter(x=>Math.abs(dx)>x.dist+S*0.12).length;
+  while(d.passes.length<passed)d.passes.push(alt);d.passes.length=Math.min(d.passes.length,passed);
+  const under=[];nb.forEach((x,m)=>{const f=m<d.passes.length?d.passes[m]:(m===d.passes.length?alt:false);if(f)under.push(x.id)});layerOver(d,under);
+  c=pickStrand(d,dx,dy,alt);
+ }
+ if(!raf)raf=requestAnimationFrame(()=>{raf=0;const D=ui.drag;if(!D)return;applyDeform(geo,D.type==='gen'?genField(geo,D.gi,D.amp):strandField(geo,D.s,D.py,D.ax))});
+ const key=c?c.label+(c.blocked?'!':''):Math.hypot(dx,dy)>24?'none':'';
+ if(key!==d.key){d.key=key;setHL(c?c.ids.filter(x=>x!==d.id):[]);
+  status(c?(c.blocked?`<b>Not legal:</b> ${lab(c.label)}`:`Release to apply: <b>${KIND[c.kind]}</b> · ${lab(c.label)}`):key==='none'?(d.type==='str'?'<b>Keep going until the string passes its neighbour.</b> Hold S to go under. Release to let it spring back.':'<b>No legal move in that direction.</b> Release to let it spring back.'):(d.type==='str'?'Drag sideways across strings. Hold <b>S</b> while passing a string to go under it; release S to go over the next one.':hint()),key==='none'||(c&&c.blocked))}
+}
+
+/* ---------- events: diagram ---------- */
+svg.addEventListener('pointerdown',e=>{
+ if(e.button>0)return;
+ if(ui.tool){const gh=ghostAt(toSvg(e));if(gh&&gh.ok)insertAt(gh);else if(gh)toast(gh.msg,true);return}
+ const g=e.target.closest('.gen'),sh=e.target.closest('.sh'),p=toSvg(e);
+ const gid=g&&g.dataset.id,si=sh?+sh.dataset.i:-1;
+ if(anim){cancelAnimationFrame(anim);anim=0;renderSVG()}
+ svg.classList.remove('trace');svg.querySelectorAll('path.w.on').forEach(x=>x.classList.remove('on'));
+ if(gid){if(ui.sel!==gid){ui.sel=gid;renderRight();renderSVG()}
+  ui.drag={type:'gen',id:gid,gi:geo.gens.findIndex(x=>x.id===gid),x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,mods:false,amp:[0,0],key:''};buildDM()}
+ else if(si>=0){const seg=geo.hs[si];
+  const k=seg.lv.slice().sort((a,b)=>Math.abs(geo.Y(a)-p.y)-Math.abs(geo.Y(b)-p.y))[0];
+  ui.drag={type:'str',seg:si,s:seg.s,py:p.y,k,j:geo.sid[k].indexOf(seg.s),x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,mods:false,ax:0,passes:[],right:null,lk:null,key:''};liftStrand(seg.s);buildDM()}
+ else{if(ui.sel){ui.sel=null;renderRight();renderSVG()}return}
+ try{svg.setPointerCapture(e.pointerId)}catch(_){}
+ e.preventDefault();
+});
+svg.addEventListener('pointermove',e=>{
+ const d=ui.drag;
+ if(d){d.cx=e.clientX;d.cy=e.clientY;d.mods=e.shiftKey||e.altKey;dragUpdate();return}
+ if(ui.tool){drawGhost(ghostAt(toSvg(e)));return}
+ const w=e.target.closest('.sh');
+ if(w){const s=w.dataset.s;svg.classList.add('trace');svg.querySelectorAll('path.w').forEach(p=>p.classList.toggle('on',p.dataset.s===s))}
+ else if(svg.classList.contains('trace')){svg.classList.remove('trace');svg.querySelectorAll('path.w.on').forEach(p=>p.classList.remove('on'))}
+});
+const endDrag=e=>{
+ const d=ui.drag;if(!d)return;ui.drag=null;cancelAnimationFrame(raf);raf=0;
+ const dx=(e.clientX-d.x)/ui.zoom,dy=(e.clientY-d.y)/ui.zoom,alt=e.shiftKey||e.altKey||ui.keyS;
+ const c=d.type==='gen'?pickMove(d.id,dx,dy,alt):pickStrand(d,dx,dy,alt),oldG=geo;
+ if(c&&!c.blocked){
+  if(d.type==='gen'){const og=oldG.gens[d.gi],vis=og?[og.cx+d.amp[0],og.cy+d.amp[1]]:null;applyMove(c);
+   const ni=geo.gens.findIndex(x=>x.id===d.id);if(vis&&ni>=0){const ng=geo.gens[ni],G=geo;settle(G,a=>genField(G,ni,a),[vis[0]-ng.cx,vis[1]-ng.cy],false)}}
+  else{const ox=xAt(oldG,d.s,d.py),w0=strandField(oldG,d.s,d.py,0).w(d.py);applyMove(c);
+   const nx=xAt(geo,d.s,d.py),G=geo;if(ox!==null&&nx!==null)settle(G,a=>strandField(G,d.s,d.py,a[0]),[ox+d.ax*w0-nx,0],false)}
+ }else{
+  if(c&&c.blocked)toast('Not a legal move: those crossings weave a cycle',true);else if(Math.hypot(dx,dy)>24)toast('No legal move that way',true);
+  ui.hl=new Set();svg.querySelectorAll('.gen.hl').forEach(x=>x.classList.remove('hl'));status(hint());
+  if(d.type==='gen')settle(oldG,a=>genField(oldG,d.gi,a),d.amp,true);else settle(oldG,a=>strandField(oldG,d.s,d.py,a[0]),[d.ax,0],true);
+ }
+};
+svg.addEventListener('pointerup',endDrag);
+svg.addEventListener('pointercancel',()=>{ui.drag=null;cancelAnimationFrame(raf);raf=0;renderSVG()});
+svg.addEventListener('pointerleave',()=>{if(ui.tool)drawGhost(null);if(!ui.drag)svg.classList.remove('trace')});
+
+/* ---------- events: panels ---------- */
+$('#tools').addEventListener('click',e=>{
+ const z=e.target.closest('[data-z]');
+ if(z){if(z.dataset.z==='fit')return fit();ui.zoom=Math.max(0.3,Math.min(3,Math.round((ui.zoom+(z.dataset.z==='+'?0.1:-0.1))*10)/10));renderTools();renderSVG();return}
+ if(e.target.closest('#simp')){const D=view(),r=simplify(D);if(!r.changed){toast('Nothing simplifies with the current rules');return}ui.sel=null;commitD({...D,layers:r.layers},r.label,'move');return}
+ const b=e.target.closest('.tool');if(!b)return;
+ const nt=b.dataset.t==='box'?{t:'box',mor:b.dataset.m}:b.dataset.t==='rel'?{t:'rel',rel:b.dataset.r,side:b.dataset.side}:{t:b.dataset.t,sign:+b.dataset.s};
+ const same=ui.tool&&ui.tool.t===nt.t&&ui.tool.sign===nt.sign&&ui.tool.mor===nt.mor&&ui.tool.rel===nt.rel;
+ ui.tool=same?null:nt;ui.sel=null;renderTools();renderRight();renderSVG();status(hint());
+});
+$('#ctxbar').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.side){ui.ctx={...ui.ctx,side:b.dataset.side};ui.sel=null;ui.tool=null;renderAll();requestAnimationFrame(fit);return}
+ if(b.id==='ctxDone'){ui.ctx=null;ui.sel=null;ui.tool=null;renderAll();requestAnimationFrame(fit);return}
+ if(b.id==='copySide'){const R=curRel(),ns=clone(st),nr=ns.relations.find(r=>r.id===R.id),from=ui.ctx.side,to=from==='lhs'?'rhs':'lhs';nr[to]=clone(nr[from]);nr[to].layers.forEach(g=>g.id=uid('g'));commit(ns,`${M(R.name)}: copy the ${from==='lhs'?'left':'right'} side to the other side`,'rel')}
+});
+$('#moves').addEventListener('click',e=>{
+ const b=e.target.closest('.mv');
+ if(b){const m=ui.mlist[+b.dataset.i];if(!m)return;if(m.blocked){toast('Not a legal move: those crossings weave a cycle',true);return}applyMove(m);return}
+ if(e.target.id==='eDel')delSel();if(e.target.id==='eFlip')flipSel();
+});
+$('#moves').addEventListener('mouseover',e=>{const b=e.target.closest('.mv');if(b){const m=ui.mlist[+b.dataset.i];if(m)setHL(m.ids)}});
+$('#moves').addEventListener('mouseout',e=>{if(e.target.closest('.mv'))setHL([])});
+$('#log').addEventListener('click',e=>{const li=e.target.closest('li');if(li)jump(+li.dataset.i)});
+$('#exSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.compact=b.dataset.x==='c';persist();renderRight()});
+$('#copyTex').addEventListener('click',()=>copy(exprTeX(view(),ui.compact)));
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.mode=b.dataset.mode;if(ui.mode==='rewrite'&&!ui.ctx&&ui.tool&&ui.tool.t!=='pair'&&ui.tool.t!=='rel')ui.tool=null;persist();renderAll()});
+$('#undo').addEventListener('click',()=>jump(hi-1));
+$('#redo').addEventListener('click',()=>jump(hi+1));
+$('#sym').addEventListener('change',e=>{if(ui.mode==='rewrite'&&!ui.ctx){toast('Switch to Build to change the category',true);e.target.checked=!!st.symmetric;return}const ns=clone(st);ns.symmetric=e.target.checked;commit(ns,ns.symmetric?'Make the category symmetric (σ = σ⁻¹)':'Make the category braided again','edit')});
+$('#flip').addEventListener('click',()=>{ui.flip=!ui.flip;persist();renderAll()});
+$('#preset').addEventListener('change',e=>{const v=e.target.value;e.target.value='';if(v==='mine'&&myDefault)setState(clone(myDefault),'Open my default',false);else if(PRE[v])setState(PRE[v].make(),'Open example: '+PRE[v].name,false)});
+$('#saveDef').addEventListener('click',saveDefault);
+function delSel(){const D=view(),k=D.layers.findIndex(g=>g.id===ui.sel);if(k<0)return;const lv=levels(D).lv,lb=genAt(D,k,lv),L=D.layers.slice();L.splice(k,1);if(!commitD({...D,layers:L},`Delete ${lb} from layer ${k+1}`,'edit'))toast('Can’t delete: later layers depend on its output strings',true)}
+function flipSel(){const D=view(),k=D.layers.findIndex(g=>g.id===ui.sel);if(k<0||D.layers[k].kind!=='x')return;const lv=levels(D).lv,lb=genAt(D,k,lv),L=clone(D.layers);L[k].sign*=-1;commitD({...D,layers:L},`Flip ${lb} on layer ${k+1}`,'edit')}
+const setS=v=>{if(ui.keyS===v)return;ui.keyS=v;if(ui.drag)dragUpdate()};
+document.addEventListener('keyup',e=>{if(e.key==='s'||e.key==='S')setS(false)});
+window.addEventListener('blur',()=>setS(false));
+document.addEventListener('keydown',e=>{
+ if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
+ if(e.target.closest('input,select,textarea'))return;
+ if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setS(true);return}
+ const mod=e.ctrlKey||e.metaKey;
+ if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?jump(hi+1):jump(hi-1);return}
+ if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();jump(hi+1);return}
+ if(e.key==='Escape'){ui.tool=null;ui.sel=null;renderAll();return}
+ if(!ui.sel)return;
+ const map={ArrowUp:[0,-H],ArrowDown:[0,H],ArrowLeft:[-S,0],ArrowRight:[S,0]};
+ if(map[e.key]){e.preventDefault();const[dx,dy]=map[e.key],c=pickMove(ui.sel,dx,dy,e.shiftKey||e.altKey);c?applyMove(c):toast('No legal move that way',true);return}
+ const canEdit=ui.mode==='build'||ui.ctx;
+ if(canEdit&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();delSel()}
+ if(canEdit&&e.key.toLowerCase()==='f')flipSel();
+});
+const NAMEOK=v=>v.length>0&&!/[⊗,*]|\\otimes/.test(v)&&v!=='I';
+const norm=v=>v.replace(/\s+/g,'');
+function parseTypes(s,str){
+ const t=str.trim();if(t===''||t==='I')return[];
+ const toks=(/⊗|\\otimes|,|\*/.test(t)?t.split(/⊗|\\otimes|,|\*/):t.split(/\s+/)).map(x=>x.trim()).filter(Boolean);
+ const ids=[];for(const tk of toks){if(tk==='I')continue;const x=s.objects.find(o=>o.name===tk)||s.objects.find(o=>norm(o.name)===norm(tk));if(!x)return{err:`Unknown object “${tk}”`};ids.push(x.id)}
+ return ids;
+}
+$('#left').addEventListener('change',e=>{
+ const t=e.target,D=view(),D2=clone(D),Dt=t.dataset;
+ if(t.id==='nIn'){const n=Math.max(0,Math.min(14,parseInt(t.value,10)||0)),def=D.objects[0]&&D.objects[0].id;if(n>0&&!def){toast('Add an object first',true);renderLeft();return}
+  while(D2.inputs.length<n)D2.inputs.push(D2.inputs[D2.inputs.length-1]||def);D2.inputs.length=n;
+  if(!commitD(D2,`Use ${n} input string${n===1?'':'s'}`,'edit')){toast('Removing strings would break layers that use them',true);renderLeft()}return}
+ if(Dt.j!==undefined){D2.inputs[+Dt.j]=t.value;if(!commitD(D2,`String ${+Dt.j+1} now carries ${M(`{${tex(oname(D,t.value))}}`)}`,'edit'))renderLeft();return}
+ if(Dt.oc){obj(D2,Dt.oc).color=t.value;commitD(D2,`Recolour ${M(`{${tex(oname(D,Dt.oc))}}`)}`,'style');return}
+ if(Dt.on){const v=t.value.trim();if(!NAMEOK(v)||D.objects.some(x=>x.name===v&&x.id!==Dt.on)){toast('Object names must be unique, not I, and contain no ⊗, comma or *',true);renderLeft();return}
+  obj(D2,Dt.on).name=v;commitD(D2,`Rename ${M(`{${tex(oname(D,Dt.on))}}`)} to ${M(`{${tex(v)}}`)}`,'style');return}
+ if(Dt.mc){mor(D2,Dt.mc).color=t.value;commitD(D2,`Recolour ${M(`{${tex(mor(D,Dt.mc).name)}}`)}`,'style');return}
+ if(Dt.mn){const v=t.value.trim();if(!v){renderLeft();return}const old=mor(D,Dt.mn).name;mor(D2,Dt.mn).name=v;commitD(D2,`Rename ${M(`{${tex(old)}}`)} to ${M(`{${tex(v)}}`)}`,'style');return}
+ if(Dt.mf){const r=parseTypes(D,t.value);if(r.err){toast(r.err,true);renderLeft();return}const m=mor(D2,Dt.mi);m[Dt.mf]=r;
+  if(!commitD(D2,`Retype ${M(`${tex(m.name)}\\colon ${typesTeX(D2,m.dom)}\\to ${typesTeX(D2,m.cod)}`)}`,'edit')){toast(`${plain(m.name)} is used somewhere, and the new type does not fit there`,true);renderLeft()}return}
+ if(Dt.rn){const v=t.value.trim();if(!v){renderLeft();return}const ns=clone(st),R=ns.relations.find(r=>r.id===Dt.rn),old=R.name;R.name=v;commit(ns,`Rename relation ${M(old)} to ${M(v)}`,'style');return}
+});
+$('#left').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const Dt=t.dataset,D=view(),D2=clone(D);
+ if(t.id==='addObj'){let n='';for(const c of 'ABCDEFGHJKLMNPQRSTUVWXYZ')if(!D.objects.some(x=>x.name===c)){n=c;break}if(!n)n='X_{'+D.objects.length+'}';
+  D2.objects.push({id:uid('o'),name:n,color:PAL[D.objects.length%PAL.length]});commitD(D2,`Add object ${M(n)}`,'style');return}
+ if(t.id==='addMor'){if(!D.objects.length){toast('Add an object first',true);return}let n='';for(const c of ['f','g','h','k','\\varphi','\\psi','\\alpha','\\beta','\\gamma'])if(!D.morphisms.some(m=>m.name===c)){n=c;break}if(!n)n='f_{'+D.morphisms.length+'}';
+  const a=D.objects[0].id,b=(D.objects[1]||D.objects[0]).id;
+  D2.morphisms.push({id:uid('m'),name:n,dom:[a],cod:[b],color:PAL[(D.morphisms.length+3)%PAL.length]});commitD(D2,`Add morphism ${M(n)}`,'style');return}
+ if(Dt.od){const used=st.inputs.includes(Dt.od)||D.morphisms.some(m=>m.dom.includes(Dt.od)||m.cod.includes(Dt.od))||st.relations.some(R=>R.lhs.inputs.includes(Dt.od)||R.rhs.inputs.includes(Dt.od));
+  if(used){toast('That object is still used by a string, a morphism or a relation',true);return}
+  D2.objects=D2.objects.filter(x=>x.id!==Dt.od);commitD(D2,`Delete object ${M(`{${tex(oname(D,Dt.od))}}`)}`,'style');return}
+ if(Dt.md){const used=st.layers.some(g=>g.mor===Dt.md)||st.relations.some(R=>[...R.lhs.layers,...R.rhs.layers].some(g=>g.mor===Dt.md));
+  if(used){toast('That morphism is still in the diagram or in a relation',true);return}
+  D2.morphisms=D2.morphisms.filter(m=>m.id!==Dt.md);if(ui.tool&&ui.tool.mor===Dt.md)ui.tool=null;commitD(D2,`Delete morphism ${M(`{${tex(mor(D,Dt.md).name)}}`)}`,'style');return}
+ if(t.id==='addRel'||t.id==='addRelFrom'){
+  const ns=clone(st),n=`R_{${ns.relations.length+1}}`,from=t.id==='addRelFrom';
+  const base=from?{inputs:clone(D.inputs),layers:clone(D.layers)}:{inputs:D.inputs.length?[D.inputs[0]]:(D.objects[0]?[D.objects[0].id]:[]),layers:[]};
+  const R={id:uid('r'),name:n,lhs:clone(base),rhs:clone(base)};R.rhs.layers.forEach(g=>g.id=uid('g'));
+  ns.relations.push(R);const was=ui.ctx;ui.ctx={rel:R.id,side:from?'rhs':'lhs'};ui.sel=null;ui.tool=null;
+  if(!commit(ns,`New relation ${M(n)}`,'rel'))ui.ctx=was;requestAnimationFrame(fit);return}
+ if(Dt.re){ui.ctx={rel:Dt.re,side:Dt.side};ui.sel=null;ui.tool=null;renderAll();requestAnimationFrame(fit);$('#stage').scrollIntoView({block:'nearest'});return}
+ if(Dt.rd){const ns=clone(st),R=ns.relations.find(r=>r.id===Dt.rd);ns.relations=ns.relations.filter(r=>r.id!==Dt.rd);if(ui.ctx&&ui.ctx.rel===Dt.rd)ui.ctx=null;commit(ns,`Delete relation ${M(R.name)}`,'rel');return}
+});
+let dragChip=null;
+$('#left').addEventListener('dragstart',e=>{const g=e.target.closest('[data-grip]');if(!g)return;dragChip=+g.dataset.grip;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','chip')}catch(_){}});
+$('#left').addEventListener('dragover',e=>{const c=e.target.closest('[data-chip]');if(dragChip===null||!c)return;e.preventDefault();document.querySelectorAll('.chip.drop').forEach(x=>x.classList.remove('drop'));c.classList.add('drop')});
+$('#left').addEventListener('drop',e=>{const c=e.target.closest('[data-chip]');if(dragChip===null||!c)return;e.preventDefault();e.stopPropagation();const to=+c.dataset.chip,from=dragChip;dragChip=null;if(to===from){renderLeft();return}
+ const D=view(),D2=clone(D),[x]=D2.inputs.splice(from,1);D2.inputs.splice(to,0,x);
+ if(!commitD(D2,`Move string ${from+1} to position ${to+1}`,'edit')){toast('Reordering would break layers that use those strings',true);renderLeft()}});
+$('#left').addEventListener('dragend',()=>{dragChip=null;document.querySelectorAll('.chip.drop').forEach(x=>x.classList.remove('drop'))});
+
+/* ---------- export ---------- */
+let downloads=null,artCap=null;const inClaude=!!(window.claude&&window.claude.use);
+function exportSVG(){const D=view(),G=geom(D);return `<svg xmlns="http://www.w3.org/2000/svg" width="${rd(G.W)}" height="${rd(G.H)}" viewBox="0 0 ${rd(G.W)} ${rd(G.H)}">${markup(G,D,{screen:false,bg:'#ffffff',box:'#ffffff',ink:'#15171c'})}</svg>`}
+function tikz(){
+ const D=view(),G=geom(D),sx=1/S,sy=1.15/H,f=v=>String(Math.round(v*100)/100),P=(x,y)=>`(${f(x*sx)},${f(-y*sy)})`;
+ const cn=id=>'bbo'+Math.max(0,D.objects.findIndex(x=>x.id===id));
+ const cur=g=>{const m=(g.y0+g.y1)/2;return `${P(g.x0,g.y0)} .. controls ${P(g.x0,m)} and ${P(g.x1,m)} .. ${P(g.x1,g.y1)}`};
+ let t=`% Braidboard export. Needs \\usepackage{tikz}\n% ${exprTeX(D,true)}\n\\begin{tikzpicture}[line cap=round]\n`;
+ D.objects.forEach((x,i)=>t+=`  \\definecolor{bbo${i}}{HTML}{${x.color.slice(1).toUpperCase()}}\n`);
+ D.morphisms.forEach((m,i)=>t+=`  \\definecolor{bbm${i}}{HTML}{${m.color.slice(1).toUpperCase()}}\n`);
+ G.hs.filter(g=>g.k!=='xs').forEach(g=>t+=`  \\draw[${cn(g.c)}, line width=1.5pt] ${cur(g)};\n`);
+ G.gens.forEach(g=>{
+  if(g.kind==='x'){t+=`  \\draw[${cn(g.under.c)}, line width=1.5pt] ${cur(g.under)};\n`;if(!D.symmetric)t+=`  \\draw[white, line width=5.5pt, shorten <=6pt, shorten >=6pt] ${cur(g.over)};\n`;t+=`  \\draw[${cn(g.over.c)}, line width=1.5pt] ${cur(g.over)};\n`}
+  else{const mi=D.morphisms.findIndex(m=>m.name===g.name&&m.color===g.color);t+=`  \\node[draw=bbm${Math.max(0,mi)}, fill=white, line width=0.9pt, rounded corners=2pt, minimum width=${f(g.w*sx)}cm, minimum height=${f(g.h*sy)}cm, inner sep=1pt] at ${P(g.cx,g.cy)} {$${tex(g.name)}$};\n`}
+ });
+ G.labels.forEach(l=>t+=`  \\node[text=${cn(l.t)}] at ${P(l.x,l.y)} {$${tex(oname(D,l.t))}$};\n`);
+ return t+'\\end{tikzpicture}\n';
+}
+function payload(){return JSON.stringify({format:'braidboard',version:2,objects:st.objects,morphisms:st.morphisms,relations:st.relations,inputs:st.inputs,layers:st.layers,symmetric:!!st.symmetric,flip:ui.flip},null,1)}
+function parseState(d){
+ const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:PAL[0],str=v=>String(v==null?'':v).slice(0,80);
+ const lay=Ls=>(Ls||[]).map(L=>L.kind==='x'?{id:str(L.id)||uid('x'),kind:'x',pos:L.pos|0,sign:L.sign<0?-1:1}:{id:str(L.id)||uid('b'),kind:'box',pos:L.pos|0,mor:str(L.mor)});
+ const s={objects:d.objects.map(x=>({id:str(x.id),name:str(x.name)||'A',color:col(x.color)})),
+  morphisms:d.morphisms.map(m=>({id:str(m.id),name:str(m.name)||'f',dom:m.dom.map(str),cod:m.cod.map(str),color:col(m.color)})),
+  relations:(d.relations||[]).map(R=>({id:str(R.id)||uid('r'),name:str(R.name)||'R',lhs:{inputs:(R.lhs.inputs||[]).map(str),layers:lay(R.lhs.layers)},rhs:{inputs:(R.rhs.inputs||[]).map(str),layers:lay(R.rhs.layers)}})),
+  inputs:d.inputs.map(str),layers:lay(d.layers),symmetric:!!d.symmetric};
+ const known=new Set(s.objects.map(x=>x.id));
+ if([...s.inputs,...s.morphisms.flatMap(m=>[...m.dom,...m.cod])].some(i=>!known.has(i)))throw new Error('unknown object');
+ const ids=new Set();[s.layers,...s.relations.flatMap(R=>[R.lhs.layers,R.rhs.layers])].forEach(Ls=>Ls.forEach(L=>{if(ids.has(L.id))L.id=uid('g');ids.add(L.id)}));
+ if(validate(s))throw new Error(validate(s));
+ return s;
+}
+function fromJSON(txt){
+ let d;try{d=JSON.parse(txt)}catch(e){toast('That is not valid JSON',true);return}
+ try{const s=parseState(d);ui.flip=!!d.flip;setState(s,'Load diagram from JSON',false);closeModal();toast('Diagram loaded')}
+ catch(e){toast('That file is not a usable Braidboard diagram',true)}
+}
+function copy(text){
+ const fb=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select the text and copy it by hand',true)}ta.remove()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast('Copied'),fb);else fb();
+}
+async function save(name,data){
+ if(!downloads){
+  if(inClaude){toast('Saving files isn’t available in this view. Use Copy instead.',true);return}
+  const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/plain'})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return}
+ try{await downloads.save({filename:name,data});toast('Saved '+name)}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('A save prompt is already open',true);return}toast('Couldn’t save the file here. Use Copy instead.',true)}
+}
+function pngBlob(scale){return new Promise((res,rej)=>{const G=geom(view()),url=URL.createObjectURL(new Blob([exportSVG()],{type:'image/svg+xml'})),img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(G.W*scale);c.height=Math.round(G.H*scale);const x=c.getContext('2d');x.scale(scale,scale);x.drawImage(img,0,0);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
+ img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'))};img.src=url})}
+let pngURL=null;
+function renderModal(){
+ const tab=ui.etab,b=$('#mbody'),f=$('#mfoot'),dl=(downloads||!inClaude)?'':' disabled title="Saving files isn’t available in this view"';
+ $('#mseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.e===tab));
+ if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}
+ const note=ui.ctx?`<p class="hint" style="margin:0 0 8px">Exporting the ${ui.ctx.side==='lhs'?'left':'right'} side of the relation you are editing.</p>`:'';
+ if(tab==='tikz'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="TikZ code"></textarea>';$('#mtxt').value=tikz();f.innerHTML=`<button class="btn primary" data-a="copy">Copy TikZ</button><button class="btn" data-a="dl" data-n="diagram-tikz.txt"${dl}>Save as .txt</button><span class="hint">Paste inside a figure. Needs \\usepackage{tikz}.</span>`}
+ if(tab==='svg'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="SVG source"></textarea>';$('#mtxt').value=exportSVG();f.innerHTML=`<button class="btn primary" data-a="dl" data-n="diagram.svg"${dl}>Save .svg</button><button class="btn" data-a="copy">Copy SVG source</button><span class="hint">White background, labels as vector paths.</span>`}
+ if(tab==='png'){b.innerHTML='<p class="hint">Rendering…</p>';f.innerHTML=`<button class="btn primary" data-a="png"${dl}>Save .png (3×)</button><span class="hint">You can also drag the preview out or right-click it to save.</span>`;
+  pngBlob(3).then(bl=>{pngURL=URL.createObjectURL(bl);b.innerHTML=note+`<img src="${pngURL}" alt="Diagram preview">`}).catch(()=>{b.innerHTML='<p class="hint">This browser could not render a PNG. Use the SVG export instead.</p>'})}
+ if(tab==='json'){b.innerHTML='<p class="hint" style="margin:0 0 8px">The whole workspace: objects, morphisms, relations and the main diagram.</p><textarea id="mtxt" aria-label="Diagram JSON"></textarea>';$('#mtxt').value=payload();f.innerHTML=`<button class="btn primary" data-a="dl" data-n="diagram.braidboard.json"${dl}>Save .json</button><button class="btn" data-a="copy">Copy</button>${inClaude?'':`<button class="btn" data-a="dl" data-n="defaults.json">Save as defaults.json</button>`}<button class="btn" data-a="loadtxt">Load from text above</button><label class="btn filebtn">Open file…<input type="file" id="mfile" accept=".json,application/json"></label>`}
+}
+function openModal(){$('#modal').hidden=false;renderModal()}
+function closeModal(){$('#modal').hidden=true;if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}}
+$('#exp').addEventListener('click',openModal);
+$('#mclose').addEventListener('click',closeModal);
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ui.etab=b.dataset.e;renderModal()}});
+$('#mfoot').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ta=$('#mtxt');
+ if(a==='copy')copy(ta.value);
+ if(a==='dl')save(b.dataset.n,ta.value);
+ if(a==='loadtxt')fromJSON(ta.value);
+ if(a==='png')pngBlob(3).then(bl=>save('diagram.png',bl)).catch(()=>toast('Could not render a PNG here',true));
+});
+$('#mfoot').addEventListener('change',e=>{if(e.target.id!=='mfile')return;const fl=e.target.files[0];if(!fl)return;fl.text().then(fromJSON)});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{const fl=e.dataTransfer&&e.dataTransfer.files[0];if(fl&&/json/i.test(fl.type+fl.name)){e.preventDefault();fl.text().then(fromJSON)}});
+
+/* ---------- default ---------- */
+async function saveDefault(){
+ const data=payload();
+ try{localStorage.setItem('braidboard:default',data)}catch(e){}
+ try{myDefault=parseState(JSON.parse(data))}catch(e){}
+ renderHead();
+ if(!artCap){toast(inClaude?'Saved as your default in this browser':'Saved as your default in this browser. For every visitor, export JSON as defaults.json next to index.html.');return}
+ try{await artCap.publish({'defaults.json':data});toast('Saved as the default for this page, on every device')}
+ catch(e){const c=e&&e.code;if(c==='conflict')return;toast(c==='not_writer'||c==='not_granted'?'Saved as your default in this browser (this page is read-only for you)':'Saved as your default in this browser')}
+}
+async function loadDefault(){
+ let d=null;
+ try{const r=await fetch('defaults.json',{cache:'no-store'});if(r.ok)d=await r.json()}catch(e){}
+ if(!d){try{d=JSON.parse(localStorage.getItem('braidboard:default')||'null')}catch(e){}}
+ if(!d)return null;
+ try{const s=parseState(d);if(d.flip!=null)s._flip=!!d.flip;return s}catch(e){return null}
+}
+
+/* ---------- boot ---------- */
+function readLS(){try{return JSON.parse(localStorage.getItem('braidboard:v1')||'null')}catch(e){return null}}
+function migrate(h){
+ for(const e of h){e.s.relations=e.s.relations||[];if(/[<>]/.test(e.label||'')){const d=document.createElement('div');d.innerHTML=e.label;e.label=d.textContent}}
+ return h;
+}
+async function start(data){
+ let ok=false;const src=data&&Array.isArray(data.hist)?data:readLS();
+ if(src&&Array.isArray(src.hist)&&src.hist.length){try{hist=migrate(src.hist);hi=Math.max(0,Math.min(src.hi|0,hist.length-1));st=clone(hist[hi].s);if(validate(st))throw 0;Object.assign(ui,src.ui||{});ui.ctx=null;ok=true}catch(e){ok=false}}
+ const defP=loadDefault();
+ if(ok){renderAll();requestAnimationFrame(fit)}
+ myDefault=await defP;
+ if(!ok){if(myDefault){if(myDefault._flip!=null)ui.flip=myDefault._flip;setState(clone(myDefault),'Start: my default',true)}else setState(PRE.example.make(),'Start: '+PRE.example.name,true)}
+ if(myDefault)delete myDefault._flip;
+ renderHead();
+ try{const c=window.claude;if(c&&c.use){c.use('downloads').then(d=>{downloads=d;if(!$('#modal').hidden)renderModal()},()=>{});c.use('artifact').then(a=>{artCap=a},()=>{})}}catch(e){}
+}
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{renderSVG()},120)});
+try{window.claude?.hot?.snapshot?.(()=>({hist,hi,ui:{flip:ui.flip,compact:ui.compact,mode:ui.mode}}))}catch(e){}
+if(window.MathJax&&window.MathJax.tex2svg&&window.MathJax.startup&&window.MathJax.startup.document)MJ.ready=true;
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
