@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 svg.mj{display:inline-block;overflow:visible}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand h1{font:600 22px/1.05 var(--math);letter-spacing:-.01em;margin:0}
 .brand p{margin:0;color:var(--mute);font-size:13px}
@@ -57,7 +57,7 @@ svg.mj{display:inline-block;overflow:visible}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .btn.ghost{background:none;border-style:dashed;width:100%;margin-top:6px}
 .btn.warn{border-color:color-mix(in srgb,var(--edit) 55%,var(--line));color:var(--edit)}
-.tbar select.btn{max-width:150px}
+.tbar select.btn{max-width:130px}
 .btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
 .switch{display:inline-flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;min-height:38px}
 .switch input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
@@ -220,7 +220,8 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .mbody img{max-width:100%;max-height:56vh;width:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:auto;background:#fff}
 .mfoot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px;align-items:center}
 .mfoot .hint{margin:0 0 0 auto}
-.filebtn{position:relative;overflow:hidden}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;max-width:calc(100% - 32px)}
 #toast.show{opacity:1;transform:translateX(-50%)}
@@ -257,6 +258,7 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
   <button id="flip" class="btn" title="Reading direction of composition"></button>
   <select id="preset" class="btn" aria-label="Open a diagram"></select>
   <button id="saveDef" class="btn" title="Open with this setup next time, on any device">Save as default</button>
+  <label class="btn filebtn" id="impBtn" title="Open a Braidboard .json file (you can also drop one on the page)">Import<input type="file" id="impFile" accept=".json,application/json"></label>
   <button id="exp" class="btn primary">Export</button>
  </div>
 </header>
@@ -837,7 +839,7 @@ function renderHead(){
  $('#modeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===ui.mode));
  $('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1;
  $('#sym').checked=!!st.symmetric;
- $('#flip').textContent=ui.flip?'Reads top to bottom ↓':'Reads bottom to top ↑';
+ $('#flip').textContent=ui.flip?'Reads ↓':'Reads ↑';$('#flip').title=ui.flip?'Composition reads top to bottom. Click to flip.':'Composition reads bottom to top. Click to flip.';
  $('#preset').innerHTML=`<option value="">Open…</option>${myDefault?'<option value="mine">My default</option>':''}`+Object.entries(PRE).map(([k,p])=>`<option value="${k}">Example: ${esc(p.name)}</option>`).join('');
 }
 function hint(){
@@ -1334,6 +1336,7 @@ function renderModal(){
 function openModal(){$('#modal').hidden=false;renderModal()}
 function closeModal(){$('#modal').hidden=true;if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}}
 $('#exp').addEventListener('click',openModal);
+$('#impFile').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(fl)fl.text().then(fromJSON)});
 $('#mclose').addEventListener('click',closeModal);
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ui.etab=b.dataset.e;renderModal()}});
