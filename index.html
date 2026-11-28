@@ -92,6 +92,15 @@ input.nm{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .del{width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:20px;border-radius:8px}
 .del:hover{background:var(--soft);color:var(--bad)}
+.code{width:100%;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:130px;resize:vertical;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 10px;white-space:pre;overflow-x:auto}
+.code.dirty{border-color:var(--accent)}
+.err{color:var(--bad);font-size:13px;margin-top:4px}
+.err:empty{display:none}
+.mprow{display:flex;align-items:center;gap:8px;font-size:18px;padding:3px 0}
+.mprow input[type=color]{width:26px;height:26px;padding:1px;border-radius:6px}
+.mprow .sw{width:14px;height:14px;border-radius:4px;flex:none;margin:0 6px}
+.mprow .tag{font-size:12px;color:var(--mute)}
+.mprow.bad{color:var(--bad);font-size:13px}
 .mrow{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px;margin-bottom:8px}
 .mrow .orow{margin-bottom:6px}
 .mty{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
@@ -258,10 +267,11 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
    <p class="hint">Names are LaTeX: <code>\mathcal{C}</code>, <code>V^*</code>, <code>X_1</code>.</p>
   </section>
   <section class="lockable">
-   <h2>Morphisms</h2>
+   <div class="h2row"><h2>Morphisms</h2><span><button id="morCopy" class="btn sm">Copy</button> <button id="morApply" class="btn sm primary">Apply</button></span></div>
+   <textarea id="morText" class="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Morphisms, one per line" placeholder="f : A -> B&#10;\mu : A \otimes A -> A&#10;\eta : I -> A"></textarea>
+   <div id="morErr" class="err"></div>
    <div id="mors"></div>
-   <button id="addMor" class="btn ghost">Add morphism</button>
-   <p class="hint">Domain and codomain as <code>A ⊗ B</code>, <code>A, B</code> or <code>A B</code>, using object names as typed. Use <code>I</code> or leave empty for the unit.</p>
+   <p class="hint">One per line, as <code>name : A \otimes B -> C</code>. You can also write <code>⊗</code>, <code>,</code> or a space between objects, and <code>\to</code> or <code>→</code> for the arrow. Use <code>I</code> or nothing for the unit, <code>%</code> for comments, and an optional <code>#1f9e6e</code> at the end for a colour. Unknown object names are added as new objects. Changes apply when you leave the box, press ⌘/Ctrl+Enter, or click Apply.</p>
   </section>
   <section>
    <h2>Relations</h2>
@@ -774,7 +784,7 @@ function renderLeft(){
  $('#nIn').value=D.inputs.length;
  $('#inChips').innerHTML=D.inputs.map((id,j)=>`<span class="chip" style="--c:${ocol(D,id)}" data-chip="${j}"><span class="grip" draggable="true" data-grip="${j}" title="Drag to reorder">⋮⋮</span><span class="n">${j+1}</span><span class="pick">${mj(tex(oname(D,id)))}<select data-j="${j}" aria-label="Object on string ${j+1}">${D.objects.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></span></span>`).join('')||`<p class="hint">No strings: the domain is the unit I.</p>`;
  $('#objs').innerHTML=D.objects.map(x=>`<div class="orow"><input type="color" value="${x.color}" data-oc="${esc(x.id)}" aria-label="Colour"><input class="nm" value="${esc(x.name)}" data-on="${esc(x.id)}" aria-label="LaTeX name of object" spellcheck="false"><span class="prev" style="color:${x.color}">${mj(tex(x.name))}</span><button class="del" data-od="${esc(x.id)}" aria-label="Delete object">×</button></div>`).join('');
- $('#mors').innerHTML=D.morphisms.map(m=>`<div class="mrow" style="--c:${m.color}"><div class="orow"><input type="color" value="${m.color}" data-mc="${esc(m.id)}" aria-label="Colour"><input class="nm" value="${esc(m.name)}" data-mn="${esc(m.id)}" aria-label="LaTeX name of morphism" spellcheck="false"><span class="prev">${mj(tex(m.name))}</span><button class="del" data-md="${esc(m.id)}" aria-label="Delete morphism">×</button></div><div class="mty"><input class="ty" value="${esc(typesTxt(D,m.dom))}" data-mf="dom" data-mi="${esc(m.id)}" aria-label="Domain" spellcheck="false"><span>→</span><input class="ty" value="${esc(typesTxt(D,m.cod))}" data-mf="cod" data-mi="${esc(m.id)}" aria-label="Codomain" spellcheck="false"></div><div class="mprev">${mj(`${tex(m.name)}\\colon ${typesTeX(D,m.dom)}\\to ${typesTeX(D,m.cod)}`)}</div></div>`).join('')||'<p class="hint">No morphisms yet.</p>';
+ const ta=$('#morText');if(document.activeElement!==ta&&!ui.morDirty){ta.value=morText(D)}ta.classList.toggle('dirty',!!ui.morDirty);morPreview();
  $('#rels').innerHTML=(st.relations||[]).map(R=>{const stt=relStatus(st,R),side=sd=>exprTeX({...st,inputs:R[sd].inputs,layers:R[sd].layers},true);
   return `<div class="rrow${ui.ctx&&ui.ctx.rel===R.id?' cur':''}"><div class="rtop"><input class="nm" value="${esc(R.name)}" data-rn="${esc(R.id)}" aria-label="LaTeX name of relation" spellcheck="false"><span class="prev">${mj(R.name)}</span><button class="del" data-rd="${esc(R.id)}" aria-label="Delete relation">×</button></div><div class="req">${mj(side('lhs')+' = '+side('rhs'))}</div><div class="rbtns"><button class="btn sm" data-re="${esc(R.id)}" data-side="lhs">Edit left</button><button class="btn sm" data-re="${esc(R.id)}" data-side="rhs">Edit right</button></div><div class="rstat ${stt.ok?'ok':'no'}">${esc(stt.msg)}</div></div>`}).join('')||'<p class="hint" style="margin-top:0">No relations yet.</p>';
 }
@@ -1068,6 +1078,7 @@ function parseTypes(s,str){
 }
 $('#left').addEventListener('change',e=>{
  const t=e.target,D=view(),D2=clone(D),Dt=t.dataset;
+ if(t.id==='morText'){if(ui.morDirty)applyMorText();return}
  if(t.id==='nIn'){const n=Math.max(0,Math.min(14,parseInt(t.value,10)||0)),def=D.objects[0]&&D.objects[0].id;if(n>0&&!def){toast('Add an object first',true);renderLeft();return}
   while(D2.inputs.length<n)D2.inputs.push(D2.inputs[D2.inputs.length-1]||def);D2.inputs.length=n;
   if(!commitD(D2,`Use ${n} input string${n===1?'':'s'}`,'edit')){toast('Removing strings would break layers that use them',true);renderLeft()}return}
@@ -1110,6 +1121,61 @@ $('#left').addEventListener('drop',e=>{const c=e.target.closest('[data-chip]');i
  const D=view(),D2=clone(D),[x]=D2.inputs.splice(from,1);D2.inputs.splice(to,0,x);
  if(!commitD(D2,`Move string ${from+1} to position ${to+1}`,'edit')){toast('Reordering would break layers that use those strings',true);renderLeft()}});
 $('#left').addEventListener('dragend',()=>{dragChip=null;document.querySelectorAll('.chip.drop').forEach(x=>x.classList.remove('drop'))});
+
+/* ---------- morphisms as text ---------- */
+const typesSer=(s,ids)=>ids.length?ids.map(i=>oname(s,i)).join(' \\otimes '):'I';
+function morText(s){return s.morphisms.map(m=>`${m.name} : ${typesSer(s,m.dom)} -> ${typesSer(s,m.cod)}`).join('\n')}
+function parseMorText(D,txt){
+ const objs=clone(D.objects),newObjs=[],errs=[],out=[];
+ const getObj=tk=>{if(tk==='I')return null;let x=objs.find(o=>o.name===tk)||objs.find(o=>norm(o.name)===norm(tk));
+  if(!x){if(!NAMEOK(tk))return{err:`“${tk}” can’t be an object name`};x={id:uid('o'),name:tk,color:PAL[objs.length%PAL.length]};objs.push(x);newObjs.push(x)}return x};
+ const types=str=>{const t=str.trim();if(t===''||t==='I'||t==='1')return[];
+  const toks=(/⊗|\\otimes|,|\*/.test(t)?t.split(/⊗|\\otimes|,|\*/):t.split(/\s+/)).map(x=>x.trim()).filter(Boolean),ids=[];
+  for(const tk of toks){const x=getObj(tk);if(x&&x.err)return x;if(x)ids.push(x.id)}return ids};
+ txt.split('\n').forEach((raw,i)=>{
+  let l=raw.replace(/(^|[^\\])%.*$/,'$1').trim();if(!l)return;
+  let color=null;const cm=l.match(/\s#([0-9a-fA-F]{6})$/);if(cm){color='#'+cm[1].toLowerCase();l=l.slice(0,cm.index).trim()}
+  const m=l.match(/^(.+?)\s*(?:\\colon|:)\s*(.*?)\s*(?:->|→|⟶|\\longrightarrow|\\rightarrow|\\to)\s*(.*)$/);
+  if(!m){errs.push(`Line ${i+1}: write it as  name : A \\otimes B -> C`);return}
+  const name=m[1].trim(),dom=types(m[2]),cod=types(m[3]);
+  if(!name){errs.push(`Line ${i+1}: missing a name`);return}
+  if(dom.err||cod.err){errs.push(`Line ${i+1}: ${(dom.err||cod.err)}`);return}
+  if(out.some(o=>o.name===name)){errs.push(`Line ${i+1}: ${plain(name)} is defined twice`);return}
+  out.push({name,dom,cod,color,line:i+1});
+ });
+ const used=new Set();
+ out.forEach(p=>{const ex=D.morphisms.find(m=>m.name===p.name&&!used.has(m.id));if(ex){used.add(ex.id);p.id=ex.id;p.color=p.color||ex.color}});
+ out.forEach((p,i)=>{if(p.id)return;const ex=D.morphisms[i];if(ex&&!used.has(ex.id)&&!out.some(q=>q.name===ex.name)){used.add(ex.id);p.id=ex.id;p.color=p.color||ex.color;p.renamed=ex.name}});
+ out.forEach((p,k)=>{if(!p.id){p.id=uid('m');p.isNew=true;p.color=p.color||PAL[(D.morphisms.length+k+3)%PAL.length]}});
+ const inUse=id=>st.layers.some(g=>g.mor===id)||st.relations.some(R=>[...R.lhs.layers,...R.rhs.layers].some(g=>g.mor===id));
+ for(const m of D.morphisms)if(!used.has(m.id)&&inUse(m.id))errs.push(`${plain(m.name)} is still used in the diagram or a relation, so its line can’t be removed`);
+ return{objs,newObjs,errs,list:out};
+}
+function morPreview(){
+ const D=view(),r=parseMorText(D,$('#morText').value);
+ $('#morErr').textContent=r.errs.join('\n');$('#morErr').style.whiteSpace='pre-line';
+ const S2={...D,objects:r.objs};
+ $('#mors').innerHTML=r.list.map(p=>{const live=!p.isNew&&D.morphisms.some(m=>m.id===p.id);
+  return `<div class="mprow">${live&&!ui.morDirty?`<input type="color" value="${p.color}" data-mc="${esc(p.id)}" aria-label="Colour">`:`<span class="sw" style="background:${p.color}"></span>`}${mj(`{${tex(p.name)}}\\colon ${typesTeX(S2,p.dom)}\\to ${typesTeX(S2,p.cod)}`)}${p.isNew?'<span class="tag">new</span>':p.renamed?'<span class="tag">renamed</span>':''}</div>`}).join('')+(r.newObjs.length?`<div class="mprow"><span class="tag">New objects: ${r.newObjs.map(o=>esc(plain(o.name))).join(', ')}</span></div>`:'');
+}
+function applyMorText(){
+ const D=view(),r=parseMorText(D,$('#morText').value);
+ if(r.errs.length){toast('Fix the highlighted lines first',true);morPreview();return false}
+ const D2=clone(D);D2.objects=r.objs;
+ D2.morphisms=r.list.map(p=>({id:p.id,name:p.name,dom:p.dom,cod:p.cod,color:p.color}));
+ const retyped=D.morphisms.some(m=>{const n=D2.morphisms.find(x=>x.id===m.id);return n&&(n.dom.join()!==m.dom.join()||n.cod.join()!==m.cod.join())});
+ const same=JSON.stringify(D.morphisms)===JSON.stringify(D2.morphisms)&&!r.newObjs.length;
+ if(same){ui.morDirty=false;renderLeft();return true}
+ const was=ui.morDirty;ui.morDirty=false;
+ if(!commitD(D2,'Edit morphisms',retyped?'edit':'style')){ui.morDirty=was;toast('That change would break the diagram or a relation: a morphism in use no longer fits its strings',true);renderLeft();return false}
+ if(ui.tool&&ui.tool.mor&&!D2.morphisms.some(m=>m.id===ui.tool.mor)){ui.tool=null;renderTools()}
+ return true;
+}
+{const ta=$('#morText');let pv;
+ ta.addEventListener('input',()=>{ui.morDirty=true;ta.classList.add('dirty');clearTimeout(pv);pv=setTimeout(morPreview,180)});
+ ta.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applyMorText()}});
+ $('#morApply').addEventListener('click',()=>applyMorText());
+ $('#morCopy').addEventListener('click',()=>copy(ta.value));}
 
 /* ---------- export ---------- */
 let downloads=null,artCap=null;const inClaude=!!(window.claude&&window.claude.use);
