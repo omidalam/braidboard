@@ -288,10 +288,12 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
    <p class="hint">One per line, as <code>name : A \otimes B -> C</code>. You can also write <code>⊗</code>, <code>,</code> or a space between objects, and <code>\to</code> or <code>→</code> for the arrow. Use <code>I</code> or nothing for the unit, <code>%</code> for comments, and an optional <code>#1f9e6e</code> at the end for a colour. Unknown object names are added as new objects. Write a whole family on one line with <code>for</code>, e.g. <code>… for i&lt;j in 1..3</code>. Click <b>?</b> for the full syntax.</p>
   </section>
   <section>
-   <h2>Relations</h2>
+   <div class="h2row"><h2>Relations</h2><span><button id="relHelp" class="btn sm" aria-label="Relation syntax help" title="Syntax help">?</button> <button id="relCopy" class="btn sm">Copy</button> <button id="relApply" class="btn sm primary">Apply</button></span></div>
+   <textarea id="relText" class="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Relations, one per line" placeholder="\text{assoc} : \mu \circ (\mu \otimes 1) = \mu \circ (1 \otimes \mu)"></textarea>
+   <div id="relErr" class="err"></div>
    <div id="rels"></div>
-   <div class="rbtns" style="margin-top:6px"><button id="addRel" class="btn sm">New relation</button><button id="addRelFrom" class="btn sm">New from this diagram</button></div>
-   <p class="hint">A relation equates two diagrams with the same boundary. It is applied wherever its pattern occurs, even when independent layers sit in between.</p>
+   <div class="rbtns" style="margin-top:6px"><button id="addRel" class="btn sm">Draw a new relation</button><button id="addRelFrom" class="btn sm">New from this diagram</button></div>
+   <p class="hint">One per line, as <code>name : left = right</code>, written with <code>\circ</code>, <code>\otimes</code>, <code>1</code>, <code>\sigma</code> and your morphism names. Each relation is applied wherever its pattern occurs, even with independent layers in between. Click <b>?</b> for the syntax and examples.</p>
   </section>
  </aside>
  <section id="stage" aria-label="Diagram">
@@ -806,8 +808,7 @@ function renderLeft(){
  $('#inChips').innerHTML=D.inputs.map((id,j)=>`<span class="chip" style="--c:${ocol(D,id)}" data-chip="${j}"><span class="grip" draggable="true" data-grip="${j}" title="Drag to reorder">⋮⋮</span><span class="n">${j+1}</span><span class="pick">${mj(tex(oname(D,id)))}<select data-j="${j}" aria-label="Object on string ${j+1}">${D.objects.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></span></span>`).join('')||`<p class="hint">No strings: the domain is the unit I.</p>`;
  $('#objs').innerHTML=D.objects.map(x=>`<div class="orow"><input type="color" value="${x.color}" data-oc="${esc(x.id)}" aria-label="Colour"><input class="nm" value="${esc(x.name)}" data-on="${esc(x.id)}" aria-label="LaTeX name of object" spellcheck="false"><span class="prev" style="color:${x.color}">${mj(tex(x.name))}</span><button class="del" data-od="${esc(x.id)}" aria-label="Delete object">×</button></div>`).join('');
  const ta=$('#morText');if(document.activeElement!==ta&&!ui.morDirty){ta.value=morSource(D)}ta.classList.toggle('dirty',!!ui.morDirty);morPreview();
- $('#rels').innerHTML=(st.relations||[]).map(R=>{const stt=relStatus(st,R),side=sd=>exprTeX({...st,inputs:R[sd].inputs,layers:R[sd].layers},true);
-  return `<div class="rrow${ui.ctx&&ui.ctx.rel===R.id?' cur':''}"><div class="rtop"><input class="nm" value="${esc(R.name)}" data-rn="${esc(R.id)}" aria-label="LaTeX name of relation" spellcheck="false"><span class="prev">${mj(R.name)}</span><button class="del" data-rd="${esc(R.id)}" aria-label="Delete relation">×</button></div><div class="req">${mj(side('lhs')+' = '+side('rhs'))}</div><div class="rbtns"><button class="btn sm" data-re="${esc(R.id)}" data-side="lhs">Edit left</button><button class="btn sm" data-re="${esc(R.id)}" data-side="rhs">Edit right</button></div><div class="rstat ${stt.ok?'ok':'no'}">${esc(stt.msg)}</div></div>`}).join('')||'<p class="hint" style="margin-top:0">No relations yet.</p>';
+ const rt=$('#relText');if(document.activeElement!==rt&&!ui.relDirty){rt.value=relSource(st)}rt.classList.toggle('dirty',!!ui.relDirty);relPreview();
 }
 const KIND={Interchange:'Interchange',R2:'R II','R2+':'R II',R3:'R III',Naturality:'Naturality',NatZero:'Naturality',Wrap:'Nat. + R II',Flip:'Symmetry',Rel:'Relation'};
 function arrowOf(m){return m.blocked?'':m.dir?ARW(m.dir):m.hdir==='right'?'→':m.hdir==='left'?'←':''}
@@ -1146,7 +1147,8 @@ $('#left').addEventListener('click',e=>{
   const ns=clone(st),n=`R_{${ns.relations.length+1}}`,from=t.id==='addRelFrom';
   const base=from?{inputs:clone(D.inputs),layers:clone(D.layers)}:{inputs:D.inputs.length?[D.inputs[0]]:(D.objects[0]?[D.objects[0].id]:[]),layers:[]};
   const R={id:uid('r'),name:n,lhs:clone(base),rhs:clone(base)};R.rhs.layers.forEach(g=>g.id=uid('g'));
-  ns.relations.push(R);const was=ui.ctx;ui.ctx={rel:R.id,side:from?'rhs':'lhs'};ui.sel=null;ui.tool=null;
+  const src0=relSource(st);ns.relations.push(R);const bx=cleanTeX(exprTeX({...st,inputs:base.inputs,layers:base.layers},true));ns.relSrc=(src0?src0+'\n':'')+`${n} : ${bx} = ${bx}`;
+  const was=ui.ctx;ui.ctx={rel:R.id,side:from?'rhs':'lhs'};ui.sel=null;ui.tool=null;
   if(!commit(ns,`New relation ${M(n)}`,'rel'))ui.ctx=was;requestAnimationFrame(fit);return}
  if(Dt.re){ui.ctx={rel:Dt.re,side:Dt.side};ui.sel=null;ui.tool=null;renderAll();requestAnimationFrame(fit);$('#stage').scrollIntoView({block:'nearest'});return}
  if(Dt.rd){const ns=clone(st),R=ns.relations.find(r=>r.id===Dt.rd);ns.relations=ns.relations.filter(r=>r.id!==Dt.rd);if(ui.ctx&&ui.ctx.rel===Dt.rd)ui.ctx=null;commit(ns,`Delete relation ${M(R.name)}`,'rel');return}
@@ -1265,9 +1267,9 @@ function applyMorText(){
  ta.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applyMorText()}});
  $('#morApply').addEventListener('click',()=>applyMorText());
  $('#morCopy').addEventListener('click',()=>copy(ta.value));
- $('#morHelp').addEventListener('click',openHelp);$('#hclose').addEventListener('click',()=>{$('#help').hidden=true});
+ $('#morHelp').addEventListener('click',()=>openHelp('mor'));$('#relHelp').addEventListener('click',()=>openHelp('rel'));$('#hclose').addEventListener('click',()=>{$('#help').hidden=true});
  $('#help').addEventListener('click',e=>{if(e.target.id==='help'){$('#help').hidden=true;return}const b=e.target.closest('[data-ex]');if(!b)return;
-  const v=ta.value.replace(/\s*$/,'');ta.value=(v?v+'\n':'')+HELP[+b.dataset.ex][0];ui.morDirty=true;$('#help').hidden=true;renderLeft();ta.focus();toast('Added to the box. Click Apply when ready')});}
+  const rel=ui.helpKind==='rel',box=rel?$('#relText'):ta,v=box.value.replace(/\s*$/,'');box.value=(v?v+'\n':'')+(rel?HELP_REL:HELP)[+b.dataset.ex][0];if(rel)ui.relDirty=true;else ui.morDirty=true;$('#help').hidden=true;renderLeft();box.focus();toast('Added to the box. Click Apply when ready')});}
 const HELP=[
  ['f : A -> B','The basics: a name, a colon, the domain, an arrow, the codomain. Names and objects are LaTeX.'],
  ['\\mu : A \\otimes B \\to C','Tensor products with \\otimes, ⊗, a comma or a space. The arrow can be ->, \\to or →, and the colon can be \\colon.'],
@@ -1278,14 +1280,171 @@ const HELP=[
  ['\\etaij : Ai \\otimes Aj \\to Bij for (i,j) in (1,2),(2,3),(1,3)','Explicit tuples. Greek letters can run straight into variables (\\etaij becomes \\eta 12).'],
  ['c_{xy} : X_x \\otimes X_y -> X_y \\otimes X_x for x in a,b and y in a,b if x!=y','Combine bindings with and (or ;), and filter with if, using < <= > >= == !=.']
 ];
-function openHelp(){
- const scratch={objects:[],morphisms:[],relations:[],inputs:[],layers:[]};
- const rows=HELP.map(([code,note],k)=>{const r=parseMorText(scratch,code),S2={...scratch,objects:r.objs};
-  const res=r.errs.length?`<span style="color:var(--bad)">${esc(r.errs[0])}</span>`:r.list.map(p=>mj(`{${tex(p.name)}}\\colon ${typesTeX(S2,p.dom)}\\to ${typesTeX(S2,p.cod)}`)).join('<br>');
-  return `<button class="hrow" data-ex="${k}"><code>${esc(code)}</code><span class="hres">${res}</span><span class="hnote">${esc(note)}</span></button>`}).join('');
- $('#hbody').innerHTML=`<div class="hbody"><p>One morphism per line. Lines are matched to existing morphisms by name, then by position, so editing a name in place renames it everywhere. Object names you haven’t defined yet become new objects. A morphism still used in the diagram or a relation can’t be deleted or retyped so it no longer fits.</p>${rows}<h4>Tips</h4><p>Pick variable letters that don’t appear in your names: with i as a variable, the i in \\min would be kept (it is inside a command) but the i in Xi would be replaced. The box keeps your for-lines as written, so you can edit the family later.</p></div>`;
+const HELP_REL=[
+ ['\\text{assoc} : \\mu \\circ (\\mu \\otimes 1) = \\mu \\circ (1 \\otimes \\mu)','A name, a colon, then left = right. g ∘ f means f first, then g. Here 1 is an identity whose object is inferred, assuming μ : A ⊗ A → A.'],
+ ['\\text{unit}_L : \\mu \\circ (\\eta \\otimes 1_A) = 1_A','Identities can be typed with a subscript, including 1_{A \\otimes B} and 1_I. An identity-only side, like 1_A here, also becomes an insert tool in the toolbar.'],
+ ['\\text{comm} : \\mu \\circ \\sigma = \\mu','σ is the braiding (left string over). Its objects are inferred, or written out as \\sigma_{A,B}.'],
+ ['\\mu \\circ \\sigma^{-1}_{A,A} = \\mu','σ^{-1}_{A,B} : B ⊗ A → A ⊗ B is the inverse braiding. The name is optional: unnamed relations get R_1, R_2, ….'],
+ ['\\text{hex} : \\sigma_{A, A \\otimes A} = (1 \\otimes \\sigma) \\circ (\\sigma \\otimes 1)','σ over a tensor product expands into a grid of crossings, so hexagon-style equations work.'],
+ ['\\text{bialg} : \\Delta \\circ \\mu = (\\mu \\otimes \\mu)(1 \\otimes \\sigma \\otimes 1)(\\Delta \\otimes \\Delta)','Writing terms side by side means composition, as on paper. ⊗ binds tighter than ∘. Assumes Δ : A → A ⊗ A.'],
+ ['(\\mu \\otimes 1) ; \\mu = (1 \\otimes \\mu) ; \\mu','Diagrammatic order: f ; g means f first, then g.'],
+ ['\\text{inv}_i : g_i \\circ f_i = 1 for i in 1..3','Families on one line, with the same for-syntax as morphisms (ranges, i<j, tuples, and, if).']
+];
+function openHelp(kind){
+ ui.helpKind=kind;let rows,intro;
+ if(kind==='rel'){
+  $('#htitle').textContent='Writing relations';
+  rows=HELP_REL.map(([code,note],k)=>{const body=code.replace(/\s+for\s+.*$/,''),ci=body.indexOf(' : '),shown=ci>=0?`${body.slice(0,ci)}\\colon ${body.slice(ci+3)}`:body;
+   return `<button class="hrow" data-ex="${k}"><code>${esc(code)}</code><span class="hres">${mj(shown)}</span><span class="hnote">${esc(note)}</span></button>`}).join('');
+  intro=`<p>One relation per line: an optional name, a colon, then two expressions joined by =. Both sides must have the same inputs and outputs. Expressions use your morphism names, \\circ or ∘, \\otimes or ⊗, brackets, identities 1 or 1_A, and braidings \\sigma, \\sigma^{-1} or \\sigma_{A,B}. When a 1 or σ is left untyped, its objects are worked out from its neighbours.</p>`;
+ }else{
+  $('#htitle').textContent='Writing morphisms';
+  const scratch={objects:[],morphisms:[],relations:[],inputs:[],layers:[]};
+  rows=HELP.map(([code,note],k)=>{const r=parseMorText(scratch,code),S2={...scratch,objects:r.objs};
+   const res=r.errs.length?`<span style="color:var(--bad)">${esc(r.errs[0])}</span>`:r.list.map(p=>mj(`{${tex(p.name)}}\\colon ${typesTeX(S2,p.dom)}\\to ${typesTeX(S2,p.cod)}`)).join('<br>');
+   return `<button class="hrow" data-ex="${k}"><code>${esc(code)}</code><span class="hres">${res}</span><span class="hnote">${esc(note)}</span></button>`}).join('');
+  intro=`<p>One morphism per line. Lines are matched to existing morphisms by name, then by position, so editing a name in place renames it everywhere. Object names you haven’t defined yet become new objects. A morphism still used in the diagram or a relation can’t be deleted or retyped so it no longer fits.</p>`;
+ }
+ const tips=kind==='rel'?`<h4>Tips</h4><p>A relation is matched in the diagram as written, layer by layer, after sliding independent layers aside. If you want it to apply in a braided-equivalent form, add that form as its own relation. Draw a new relation and the Edit left / Edit right buttons still let you build sides on the canvas; the box then shows them as text.</p>`:`<h4>Tips</h4><p>Pick variable letters that don’t appear in your names: with i as a variable, the i in \\min would be kept (it is inside a command) but the i in Xi would be replaced. The box keeps your for-lines as written, so you can edit the family later.</p>`;
+ $('#hbody').innerHTML=`<div class="hbody">${intro}${rows}${tips}</div>`;
  $('#help').hidden=false;
 }
+
+/* ---------- relations as text ---------- */
+const unbrace=x=>{x=x.trim();while(x[0]==='{'&&x[x.length-1]==='}'){let d=0,ok=true;for(let i=0;i<x.length;i++){if(x[i]==='{')d++;else if(x[i]==='}')d--;if(d===0&&i<x.length-1){ok=false;break}}if(!ok)break;x=x.slice(1,-1).trim()}return x};
+function topIndex(x,ch){let d=0;for(let i=0;i<x.length;i++){const c=x[i];if(c==='{')d++;else if(c==='}')d--;else if(c==='\\'){i++;continue}else if(d===0&&c===ch)return i}return -1}
+function splitTop(x,ws){const out=[];let d=0,cur='';for(let i=0;i<x.length;i++){const c=x[i];if(c==='{')d++;else if(c==='}')d--;if(d===0&&(ws?/\s/.test(c):c===',')){if(cur.trim())out.push(cur.trim());cur='';continue}cur+=c}if(cur.trim())out.push(cur.trim());return out}
+function typesLook(D,str){
+ const t=unbrace(str);if(t===''||t==='I')return[];
+ const nb=v=>v.replace(/[\s{}]/g,'');
+ const toks=(/⊗|\\otimes/.test(t)?t.split(/⊗|\\otimes(?![a-zA-Z])/):splitTop(t,true)).map(x=>x.trim()).filter(Boolean),ids=[];
+ for(const tk of toks){if(tk==='I')continue;const x=D.objects.find(o=>o.name===tk)||D.objects.find(o=>nb(o.name)===nb(tk));if(!x)throw new Error(`unknown object “${plain(tk)}”`);ids.push(x.id)}
+ return ids;
+}
+const RELOP=/^(?:\\circ(?![a-zA-Z])|∘|\\otimes(?![a-zA-Z])|⊗|;|\\left\(|\\right\)|\\bigl\(|\\bigr\)|\\Bigl\(|\\Bigr\)|\(|\))/;
+function relTokens(src){
+ const t=[];let i=0;
+ while(i<src.length){
+  if(/\s/.test(src[i])){i++;continue}
+  const m=src.slice(i).match(RELOP);
+  if(m){const v=m[0];t.push({k:(v==='∘'||v.startsWith('\\circ'))?'comp':(v==='⊗'||v.startsWith('\\otimes'))?'tens':v===';'?'semi':v.endsWith('(')?'(':')'});i+=v.length;continue}
+  let j=i,d=0;
+  while(j<src.length){const c=src[j];if(d===0&&j>i&&RELOP.test(src.slice(j)))break;if(c==='{')d++;else if(c==='}')d--;j++}
+  t.push({k:'atom',v:src.slice(i,j).trim()});i=j;
+ }
+ return t;
+}
+function makeU(D){const p=new Map();let n=0;
+ const f=x=>{while(typeof x!=='string'&&p.has(x.v))x=p.get(x.v);return x};
+ return{nv:()=>({v:n++}),f,u:(a,b)=>{a=f(a);b=f(b);
+  if(typeof a==='string'&&typeof b==='string'){if(a!==b)throw new Error(`object mismatch: ${plain(oname(D,a))} meets ${plain(oname(D,b))}`);return}
+  if(typeof a!=='string'){if(typeof b!=='string'&&a.v===b.v)return;p.set(a.v,b)}else p.set(b.v,a)}};
+}
+const Tm=(dom,cod,gen)=>({dom,cod,gen});
+function tComp(U,g,f){
+ if(f.cod.length!==g.dom.length)throw new Error(`can’t compose: ${f.cod.length} string${f.cod.length===1?' comes':'s come'} out but ${g.dom.length} ${g.dom.length===1?'goes':'go'} in`);
+ f.cod.forEach((x,i)=>U.u(x,g.dom[i]));return Tm(f.dom,g.cod,o=>f.gen(o).concat(g.gen(o)));
+}
+function tTens(ts){return Tm(ts.flatMap(t=>t.dom),ts.flatMap(t=>t.cod),off=>{const L=[];let o=off;for(const t of ts){L.push(...t.gen(o));o+=t.cod.length}return L})}
+function relAtom(D,U,a){
+ const nn=x=>x.replace(/[\s{}]/g,'');
+ let m=a.match(/^(?:1|\\mathrm\{id\}|\\operatorname\{id\}|\\text\{id\}|\\id|id|\\mathbb\{1\}|\\mathbf\{1\})(?:\s*_\s*(\{[\s\S]*\}|\S+))?$/);
+ if(m){if(m[1]==null){const x=U.nv();return Tm([x],[x],()=>[])}const ty=typesLook(D,m[1]);return Tm(ty,ty,()=>[])}
+ let inv=false;const b=a.replace(/\^\s*(?:\{\s*-\s*1\s*\}|-\s*1)/,()=>{inv=true;return''}).trim();
+ m=b.match(/^(?:\\sigma(?![a-zA-Z])|σ)\s*(?:_\s*(\{[\s\S]*\}|\S))?$/);
+ if(m){let Xs,Ys;
+  if(m[1]==null){Xs=[U.nv()];Ys=[U.nv()]}else{const parts=splitTop(unbrace(m[1]),false);if(parts.length!==2)throw new Error('write a typed braiding as \\sigma_{A,B}');Xs=typesLook(D,parts[0]);Ys=typesLook(D,parts[1])}
+  const p=Xs.length,q=Ys.length,base=[];for(let x=p-1;x>=0;x--)for(let k=0;k<q;k++)base.push({pos:x+k,sign:1});
+  const L=inv?base.slice().reverse().map(c=>({pos:c.pos,sign:-1})):base,gen=o=>L.map(c=>({id:uid('x'),kind:'x',pos:c.pos+o,sign:c.sign}));
+  return inv?Tm(Ys.concat(Xs),Xs.concat(Ys),gen):Tm(Xs.concat(Ys),Ys.concat(Xs),gen);
+ }
+ const mo=D.morphisms.find(x=>nn(x.name)===nn(a));
+ if(mo)return Tm(mo.dom.slice(),mo.cod.slice(),o=>[{id:uid('b'),kind:'box',mor:mo.id,pos:o}]);
+ const parts=splitTop(a,true);
+ if(parts.length>1){let r=null;for(const pt of parts){const t=relAtom(D,U,pt);r=r?tComp(U,r,t):t}return r}
+ throw new Error(`unknown morphism “${plain(a)}”`);
+}
+function relExpr(D,U,src){
+ const t=relTokens(src);let i=0;
+ if(!t.length)throw new Error('a side is empty: write 1_A for an identity');
+ const nm=k=>k==='comp'?'∘':k==='tens'?'⊗':k==='semi'?';':k;
+ const atom=()=>{const x=t[i];if(!x)throw new Error('the expression ends too early');
+  if(x.k==='('){i++;const e=comp();if(!t[i]||t[i].k!==')')throw new Error('a bracket is not closed');i++;return e}
+  if(x.k==='atom'){i++;return relAtom(D,U,x.v)}
+  throw new Error(`unexpected ${nm(x.k)}`)};
+ const tns=()=>{const a=[atom()];while(t[i]&&t[i].k==='tens'){i++;a.push(atom())}return a.length>1?tTens(a):a[0]};
+ const comp=()=>{let r=tns();
+  while(t[i]&&t[i].k!==')'){const k=t[i].k;
+   if(k==='comp'){i++;r=tComp(U,r,tns())}
+   else if(k==='semi'){i++;const n=tns();r=tComp(U,n,r)}
+   else if(k==='atom'||k==='('){r=tComp(U,r,tns())}
+   else throw new Error(`unexpected ${nm(k)}`)}
+  return r};
+ const e=comp();if(i<t.length)throw new Error('there is an extra )');return e;
+}
+function relLine(D,line){
+ const eq=topIndex(line,'=');if(eq<0)throw new Error('a relation needs “=”');
+ let name=null,body=line;const ci=topIndex(line,':');
+ if(ci>=0&&ci<eq){name=line.slice(0,ci).trim()||null;body=line.slice(ci+1)}
+ const e2=topIndex(body,'='),L=body.slice(0,e2),R=body.slice(e2+1);
+ if(topIndex(R,'=')>=0)throw new Error('only one “=” per line');
+ const U=makeU(D),l=relExpr(D,U,L),r=relExpr(D,U,R);
+ if(l.dom.length!==r.dom.length)throw new Error(`the left side takes ${l.dom.length} string${l.dom.length===1?'':'s'}, the right side ${r.dom.length}`);
+ if(l.cod.length!==r.cod.length)throw new Error(`the left side gives ${l.cod.length} string${l.cod.length===1?'':'s'}, the right side ${r.cod.length}`);
+ l.dom.forEach((x,i)=>U.u(x,r.dom[i]));l.cod.forEach((x,i)=>U.u(x,r.cod[i]));
+ const res=xs=>xs.map(x=>{let y=U.f(x);if(typeof y!=='string'){if(D.objects.length===1){U.u(y,D.objects[0].id);y=D.objects[0].id}else throw new Error('can’t tell which object an untyped 1 or σ is on: write 1_A or \\sigma_{A,B}')}return y});
+ const li=res(l.dom),ri=res(r.dom);
+ return{name,lhs:{inputs:li,layers:l.gen(0)},rhs:{inputs:ri,layers:r.gen(0)}};
+}
+function parseRelText(D,txt){
+ const errs=[],list=[];
+ txt.split('\n').forEach((raw,i)=>{
+  let l0=raw.replace(/(^|[^\\])%.*$/,'$1').trim();if(!l0)return;
+  let envs=[{}],tpl=false;const fm=l0.match(/^(.*?)\s+for\s+(.+?)(?:\s+if\s+(.+))?$/);
+  if(fm){const r=expandFor(fm[2],fm[3]);if(r.err){errs.push(`Line ${i+1}: ${r.err}`);return}envs=r;tpl=true;l0=fm[1].trim()}
+  for(const env of envs){
+   try{const r=relLine(D,substVars(l0,env));r.line=i+1;r.tpl=tpl;list.push(r)}
+   catch(e){errs.push(`Line ${i+1}: ${e.message}`);if(tpl)break}
+  }
+ });
+ let k=1;const taken=new Set(list.filter(r=>r.name).map(r=>r.name));
+ for(const r of list)if(!r.name){while(taken.has(`R_{${k}}`))k++;r.name=`R_{${k}}`;taken.add(r.name)}
+ const seen=new Set();for(const r of list){if(seen.has(r.name))errs.push(`Line ${r.line}: the name ${plain(r.name)} is used twice`);seen.add(r.name)}
+ return{errs,list};
+}
+const sigL=(s,Ls)=>Ls.map(g=>g.kind==='x'?`x${g.pos}${s.symmetric?'':g.sign}`:`b${g.pos}${g.mor}`).join(',');
+function cleanTeX(t){let p;do{p=t;t=t.replace(/(^|[^_^])\{(\\[A-Za-z]+|[A-Za-z0-9]+)\}/g,'$1$2')}while(t!==p);return t.replace(/([_^])\{([A-Za-z0-9])\}/g,'$1$2')}
+function relSource(s){
+ const rels=s.relations||[];
+ if(typeof s.relSrc==='string'){try{const r=parseRelText(s,s.relSrc);
+  if(!r.errs.length&&r.list.length===rels.length&&r.list.every((p,k)=>{const R=rels[k];return R.name===p.name&&['lhs','rhs'].every(sd=>R[sd].inputs.join()===p[sd].inputs.join()&&sigL(s,R[sd].layers)===sigL(s,p[sd].layers))}))return s.relSrc}catch(e){}}
+ return rels.map(R=>`${R.name} : ${cleanTeX(exprTeX({...s,inputs:R.lhs.inputs,layers:R.lhs.layers},true))} = ${cleanTeX(exprTeX({...s,inputs:R.rhs.inputs,layers:R.rhs.layers},true))}`).join('\n');
+}
+function relPreview(){
+ const r=parseRelText(st,$('#relText').value);
+ $('#relErr').textContent=r.errs.join('\n');$('#relErr').style.whiteSpace='pre-line';
+ $('#rels').innerHTML=r.list.map(p=>{
+  const R={name:p.name,lhs:p.lhs,rhs:p.rhs},stt=relStatus(st,R),ex=(st.relations||[]).find(x=>x.name===p.name);
+  const side=sd=>exprTeX({...st,inputs:p[sd].inputs,layers:p[sd].layers},true);
+  const btns=ex&&!ui.relDirty?`<div class="rbtns"><button class="btn sm" data-re="${esc(ex.id)}" data-side="lhs">Edit left</button><button class="btn sm" data-re="${esc(ex.id)}" data-side="rhs">Edit right</button></div>`:'';
+  return `<div class="rrow${ex&&ui.ctx&&ui.ctx.rel===ex.id?' cur':''}"><div class="req">${mj(`{${p.name}}\\colon\\ ${side('lhs')} = ${side('rhs')}`)}</div>${btns}<div class="rstat ${stt.ok?'ok':'no'}">${esc(stt.msg)}${p.tpl?` · line ${p.line}`:''}${ex?'':' · new'}</div></div>`}).join('')||(r.errs.length?'':'<p class="hint" style="margin-top:4px">No relations yet.</p>');
+}
+function applyRelText(){
+ const txt=$('#relText').value,r=parseRelText(st,txt);
+ if(r.errs.length){toast('Fix the highlighted lines first',true);relPreview();return false}
+ const ns=clone(st),old=st.relations||[];
+ ns.relations=r.list.map(p=>{const ex=old.find(x=>x.name===p.name);return{id:ex?ex.id:uid('r'),name:p.name,lhs:p.lhs,rhs:p.rhs}});
+ ns.relSrc=txt;
+ const was=ui.relDirty;ui.relDirty=false;
+ if(!commit(ns,'Edit relations','rel')){ui.relDirty=was;renderLeft();return false}
+ return true;
+}
+{const rt=$('#relText');let pv;
+ rt.addEventListener('input',()=>{ui.relDirty=true;rt.classList.add('dirty');clearTimeout(pv);pv=setTimeout(relPreview,200)});
+ rt.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applyRelText()}});
+ rt.addEventListener('change',()=>{if(ui.relDirty)applyRelText()});
+ $('#relApply').addEventListener('click',()=>applyRelText());
+ $('#relCopy').addEventListener('click',()=>copy(rt.value));}
 
 /* ---------- export ---------- */
 let downloads=null,artCap=null;const inClaude=!!(window.claude&&window.claude.use);
@@ -1305,7 +1464,7 @@ function tikz(){
  G.labels.forEach(l=>t+=`  \\node[text=${cn(l.t)}] at ${P(l.x,l.y)} {$${tex(oname(D,l.t))}$};\n`);
  return t+'\\end{tikzpicture}\n';
 }
-function payload(){return JSON.stringify({format:'braidboard',version:2,objects:st.objects,morphisms:st.morphisms,relations:st.relations,inputs:st.inputs,layers:st.layers,symmetric:!!st.symmetric,morSrc:st.morSrc||null,flip:ui.flip},null,1)}
+function payload(){return JSON.stringify({format:'braidboard',version:2,objects:st.objects,morphisms:st.morphisms,relations:st.relations,inputs:st.inputs,layers:st.layers,symmetric:!!st.symmetric,morSrc:st.morSrc||null,relSrc:st.relSrc||null,flip:ui.flip},null,1)}
 function parseState(d){
  const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:PAL[0],str=v=>String(v==null?'':v).slice(0,80);
  const lay=Ls=>(Ls||[]).map(L=>L.kind==='x'?{id:str(L.id)||uid('x'),kind:'x',pos:L.pos|0,sign:L.sign<0?-1:1}:{id:str(L.id)||uid('b'),kind:'box',pos:L.pos|0,mor:str(L.mor)});
@@ -1314,6 +1473,7 @@ function parseState(d){
   relations:(d.relations||[]).map(R=>({id:str(R.id)||uid('r'),name:str(R.name)||'R',lhs:{inputs:(R.lhs.inputs||[]).map(str),layers:lay(R.lhs.layers)},rhs:{inputs:(R.rhs.inputs||[]).map(str),layers:lay(R.rhs.layers)}})),
   inputs:d.inputs.map(str),layers:lay(d.layers),symmetric:!!d.symmetric};
  if(typeof d.morSrc==='string')s.morSrc=d.morSrc.slice(0,20000);
+ if(typeof d.relSrc==='string')s.relSrc=d.relSrc.slice(0,40000);
  const known=new Set(s.objects.map(x=>x.id));
  if([...s.inputs,...s.morphisms.flatMap(m=>[...m.dom,...m.cod])].some(i=>!known.has(i)))throw new Error('unknown object');
  const ids=new Set();[s.layers,...s.relations.flatMap(R=>[R.lhs.layers,R.rhs.layers])].forEach(Ls=>Ls.forEach(L=>{if(ids.has(L.id))L.id=uid('g');ids.add(L.id)}));
