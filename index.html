@@ -154,6 +154,26 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .grow{flex:1}
 .zb{min-width:38px;min-height:38px;border:1px solid var(--line);background:var(--paper);border-radius:9px;font-weight:600}
 .zv{font-size:13px;color:var(--mute);width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+#cwrap{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+#stage.cmp #cwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#refPane{border-right:2px solid var(--line)}
+.phead{display:none;flex-direction:column;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--soft);min-width:0}
+#stage.cmp .phead{display:flex}
+.phead .r1{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px}
+.phead .r1 b{font-size:14px}
+.phead select{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:3px 6px;background:var(--paper);max-width:100%;min-height:30px}
+.phead .badge{font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px}
+.badge.same{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.badge.diff{color:var(--edit);background:color-mix(in srgb,var(--edit) 16%,transparent)}
+.phead .ex{font-size:15px;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+#refCanvas{overflow:auto;display:flex;padding:12px;background:var(--paper);background-image:radial-gradient(var(--rule) 1.2px,transparent 1.3px);background-size:22px 22px}
+#refSvg{margin:auto;flex:none;display:block}
+#log li .lcmp{border:0;background:none;color:var(--mute);border-radius:6px;padding:0 6px;font-size:15px;opacity:0;min-height:26px}
+#log li:hover .lcmp,#log li .lcmp:focus-visible{opacity:1}
+#log li .lcmp:hover{background:var(--paper);color:var(--accent)}
+#log li.ref{box-shadow:inset 3px 0 0 var(--rel)}
+@media(max-width:700px){#stage.cmp #cwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}#refPane{border-right:0;border-bottom:2px solid var(--line)}}
 #canvas{overflow:auto;display:flex;padding:12px;background:var(--paper);background-image:radial-gradient(var(--rule) 1.2px,transparent 1.3px);background-size:22px 22px}
 #dia{margin:auto;flex:none;display:block;user-select:none;-webkit-user-select:none}
 .status{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);min-height:38px}
@@ -205,7 +225,7 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .edits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .edits span{font-size:13px;color:var(--edit)}
 #log{list-style:none;margin:0;padding:0;counter-reset:n}
-#log li{counter-increment:n;display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+#log li{counter-increment:n;display:grid;grid-template-columns:28px auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
 #log li::before{content:counter(n);color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 #log li:hover{background:var(--soft)}
 #log li.cur{background:color-mix(in srgb,var(--accent) 11%,var(--paper))}
@@ -232,7 +252,12 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .mbox{background:var(--paper);border-radius:14px;width:min(760px,100%);max-height:calc(100% - 32px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 10px 40px #0004}
 .mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
 .mhead h3{margin:0;font:600 22px var(--math)}
-.mtabs{padding:0 16px 10px}
+.mtabs{padding:0 16px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.fname{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);flex:1;min-width:220px}
+.fbox{display:flex;align-items:center;flex:1;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding-right:8px}
+.fbox:focus-within{border-color:var(--accent)}
+.fbox input{flex:1;min-width:0;border:0;background:none;padding:7px 8px;font-size:16px;color:var(--ink);outline:none}
+#fext{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute)}
 .mbody{padding:0 16px;overflow:auto}
 .mbody textarea{width:100%;height:300px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 .mbody img{max-width:100%;max-height:56vh;width:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:auto;background:#fff}
@@ -315,7 +340,10 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
  <section id="stage" aria-label="Diagram">
   <div id="ctxbar"></div>
   <div id="tools" class="tools"></div>
-  <div id="canvas"><svg id="dia" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="String diagram"></svg></div>
+  <div id="cwrap">
+   <div id="refPane" class="pane" hidden><div class="phead" id="refHead"></div><div id="refCanvas" class="cv"><svg id="refSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Reference diagram"></svg></div></div>
+   <div id="curPane" class="pane"><div class="phead" id="curHead"></div><div id="canvas" class="cv"><svg id="dia" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="String diagram"></svg></div></div>
+  </div>
   <div id="status" class="status"></div>
  </section>
  <aside id="right">
@@ -342,7 +370,7 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 <div id="modal" hidden>
  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle">
   <div class="mhead"><h3 id="mtitle">Export</h3><button class="del" id="mclose" aria-label="Close">×</button></div>
-  <div class="mtabs"><div class="seg" id="mseg"><button data-e="tikz">TikZ</button><button data-e="svg">SVG</button><button data-e="png">PNG</button><button data-e="json">JSON</button></div></div>
+  <div class="mtabs"><div class="seg" id="mseg"><button data-e="tikz">TikZ</button><button data-e="svg">SVG</button><button data-e="png">PNG</button><button data-e="json">JSON</button></div><label class="fname" for="fname">File name <span class="fbox"><input id="fname" type="text" spellcheck="false" autocomplete="off" placeholder="diagram"><span id="fext">.svg</span></span></label></div>
   <div class="mbody" id="mbody"></div>
   <div class="mfoot" id="mfoot"></div>
  </div>
@@ -794,6 +822,7 @@ function renderSVG(){
  let h=markup(G,D,{screen:true,bg:'var(--paper)',box:'var(--paper)',ink:'var(--ink)'});
  if(!D.inputs.length&&!D.layers.length)h+=`<text class="empty" x="${G.W/2}" y="${G.H/2}">Add input strings, or insert a state (a morphism from I)</text>`;
  svg.innerHTML=h+'<g id="ghost"></g>';
+ if(ui.cmp)renderRef();
 }
 function icoX(sg){const a='M3 3C3 9 15 9 15 15',b='M15 3C15 9 3 9 3 15';const ov=sg>0?a:b,un=sg>0?b:a;return `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${un}" stroke="currentColor" stroke-width="2" fill="none" opacity=".55"/><path d="${ov}" stroke="var(--paper)" stroke-width="6" fill="none" pathLength="100" stroke-dasharray="0 20 60 20"/><path d="${ov}" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>`}
 function renderCtx(){
@@ -801,6 +830,23 @@ function renderCtx(){
  const stt=relStatus(st,R);
  e.innerHTML=`<span class="t">Editing relation ${mj(R.name)}</span><div class="seg small" id="sideSeg"><button data-side="lhs" class="${ui.ctx.side==='lhs'?'on':''}">Left side</button><button data-side="rhs" class="${ui.ctx.side==='rhs'?'on':''}">Right side</button></div><button class="btn sm" id="copySide">Copy this side to the other</button><span class="st" style="color:${stt.ok?'var(--good)':'var(--bad)'}">${esc(stt.msg)}</span><span class="grow"></span><button class="btn sm primary" id="ctxDone">Back to diagram</button>`;
 }
+/* ---------- compare ---------- */
+function derivStart(){let le=0;for(let i=0;i<=hi;i++)if(hist[i].kind!=='move'&&hist[i].kind!=='style')le=i;return le}
+function refIndex(){const r=ui.cmpRef;return r==null||r<0||r>=hist.length?derivStart():r}
+function viewOf(s){if(ui.ctx){const R=(s.relations||[]).find(r=>r.id===ui.ctx.rel);if(R)return{...s,inputs:R[ui.ctx.side].inputs,layers:R[ui.ctx.side].layers}}return s}
+function refView(){return viewOf(hist[refIndex()].s)}
+const labPlain=x=>String(x).replace(/⟦([\s\S]*?)⟧/g,(m,t)=>plain(t));
+function sameMorph(a,b){const lo=Math.min(a,b),hi2=Math.max(a,b);for(let i=lo+1;i<=hi2;i++)if(hist[i].kind!=='move'&&hist[i].kind!=='style')return false;return true}
+function renderRef(){
+ const ri=refIndex(),V=refView(),G=geom(V),r=$('#refSvg');
+ r.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);r.setAttribute('width',rd(G.W*ui.zoom));r.setAttribute('height',rd(G.H*ui.zoom));
+ r.innerHTML=markup(G,V,{screen:false,bg:'var(--paper)',box:'var(--paper)',ink:'var(--ink)'});
+ const same=sameMorph(ri,hi),n=Math.abs(hi-ri),{lv}=levels(V),D=view(),lv2=levels(D).lv;
+ const opts=`<option value="auto"${ui.cmpRef==null?' selected':''}>Start of this derivation (step ${derivStart()+1})</option>`+hist.map((e,i)=>`<option value="${i}"${ui.cmpRef===i?' selected':''}>${i+1}. ${esc(labPlain(e.label).slice(0,70))}</option>`).join('');
+ $('#refHead').innerHTML=`<div class="r1"><b>Reference</b><select id="refSel" aria-label="Reference step">${opts}</select><span class="badge ${same?'same':'diff'}">${ri===hi?'same step':same?`same morphism · ${n} move${n===1?'':'s'} apart`:'edited in between'}</span></div><div class="ex">${exprParts(V,ui.compact).map(p=>mj(p)).join('<span class="op">∘</span>')}</div>`;
+ $('#curHead').innerHTML=`<div class="r1"><b>Now</b><span>step ${hi+1}</span><span class="badge ${same?'same':'diff'}">${mj(typesTeX(D,D.inputs))} → ${mj(typesTeX(D,lv2[lv2.length-1]))}</span><span class="grow"></span><button class="btn sm" id="cmpClose">Close compare</button></div><div class="ex">${exprParts(D,ui.compact).map(p=>mj(p)).join('<span class="op">∘</span>')}</div>`;
+}
+function setCompare(on){ui.cmp=on;$('#stage').classList.toggle('cmp',on);$('#refPane').hidden=!on;renderTools();renderRight();renderSVG();requestAnimationFrame(fit)}
 function relTools(D){const out=[];
  for(const R of D.relations||[]){if(ui.ctx&&ui.ctx.rel===R.id||!relStatus(D,R).ok)continue;
   for(const[side,other]of [['rhs','lhs'],['lhs','rhs']])if(!R[side].layers.length&&R[other].layers.length)out.push({R,side:other})}
@@ -853,6 +899,7 @@ function renderTools(){
  h+=`<button class="tool${on(t&&t.t==='pair')}" data-t="pair" data-s="1" title="Insert σσ⁻¹, which equals the identity">${icoX(1)}σσ⁻¹</button>`;
  if(!(ui.mode==='build'||ui.ctx)&&relTools(D).length)h+=pickBtn(D);
  h+=`<button class="tool simp" id="simp" title="Cancel σσ⁻¹ pairs and apply relations that shorten the diagram, until nothing changes">Simplify</button>`;
+ h+=`<button class="tool${ui.cmp?' on':''}" id="cmpBtn" title="Show a reference step beside the current diagram (C)"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="1" y="1" width="7" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="1" width="7" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Compare</button>`;
  h+=`<span class="grow"></span><button class="zb" data-z="-" aria-label="Zoom out">−</button><span class="zv">${Math.round(ui.zoom*100)}%</span><button class="zb" data-z="+" aria-label="Zoom in">+</button><button class="zb" data-z="fit">Fit</button>`;
  $('#tools').innerHTML=h;
 }
@@ -890,7 +937,8 @@ function renderRight(){
   if(rm.length)h+='<p class="subh">Relations that apply</p>'+rm.map(mvBtn).join('');
  }
  $('#moves').innerHTML=h;
- $('#log').innerHTML=hist.map((e,i)=>`<li class="${e.kind}${i===hi?' cur':''}${i>hi?' future':''}" data-i="${i}"><span class="tag">${e.kind==='move'?'move':e.kind==='style'?'style':e.kind==='rel'?'relation':'edit'}</span><span>${lab(e.label)}</span></li>`).join('');
+ const rix=ui.cmp?refIndex():-1;
+ $('#log').innerHTML=hist.map((e,i)=>`<li class="${e.kind}${i===hi?' cur':''}${i>hi?' future':''}${i===rix?' ref':''}" data-i="${i}"><span class="tag">${e.kind==='move'?'move':e.kind==='style'?'style':e.kind==='rel'?'relation':'edit'}</span><span>${lab(e.label)}</span><button class="lcmp" data-cmp="${i}" title="Compare the current diagram with this step" aria-label="Compare with step ${i+1}">⇆</button></li>`).join('');
  let le=0;for(let i=0;i<=hi;i++)if(hist[i].kind!=='move'&&hist[i].kind!=='style')le=i;
  let nm=0;for(let i=le+1;i<=hi;i++)if(hist[i].kind==='move')nm++;
  $('#dstat').textContent=nm?`${nm} move${nm===1?'':'s'} · morphism unchanged`:'';
@@ -911,7 +959,8 @@ function status(h,bad){const e=$('#status');e.innerHTML=h;e.classList.toggle('ba
 function renderAll(){if(!st)return;renderHead();renderCtx();renderTools();renderLeft();renderRight();renderSVG();status(hint())}
 let tt;function toast(m,bad){const e=$('#toast');e.textContent=m;e.className='show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>e.className='',2800)}
 function setHL(ids){ui.hl=new Set(ids);svg.querySelectorAll('.gen').forEach(e=>e.classList.toggle('hl',ui.hl.has(e.dataset.id)))}
-function fit(){const c=$('#canvas');geo=geom(view());const z=Math.min((c.clientWidth-28)/geo.W,(c.clientHeight-28)/geo.H,1.6);ui.zoom=Math.max(0.3,Math.round(z*20)/20);renderTools();renderSVG()}
+function fit(){const c=$('#canvas');geo=geom(view());let z=Math.min((c.clientWidth-28)/geo.W,(c.clientHeight-28)/geo.H,1.6);
+ if(ui.cmp){const r=$('#refCanvas'),G2=geom(refView());z=Math.min(z,(r.clientWidth-28)/G2.W,(r.clientHeight-28)/G2.H)}ui.zoom=Math.max(0.3,Math.round(z*20)/20);renderTools();renderSVG()}
 
 /* ---------- inserting ---------- */
 function toolLabel(t){if(t.t==='x')return t.sign>0?'σ':'σ⁻¹';if(t.t==='pair')return 'σσ⁻¹';if(t.t==='rel'){const R=st.relations.find(r=>r.id===t.rel);return R?plain(R.name):''}const m=mor(st,t.mor);return m?plain(m.name):''}
@@ -1098,6 +1147,7 @@ $('#tools').addEventListener('click',e=>{
  const z=e.target.closest('[data-z]');
  if(z){if(z.dataset.z==='fit')return fit();ui.zoom=Math.max(0.3,Math.min(3,Math.round((ui.zoom+(z.dataset.z==='+'?0.1:-0.1))*10)/10));renderTools();renderSVG();return}
  if(e.target.closest('#simp')){const D=view(),r=simplify(D);if(!r.changed){toast('Nothing simplifies with the current rules');return}ui.sel=null;commitD({...D,layers:r.layers},r.label,'move');return}
+ if(e.target.closest('#cmpBtn')){setCompare(!ui.cmp);return}
  if(e.target.closest('#mpBtn')){$('#mpop').hidden?openPick():closePick();return}
  const b=e.target.closest('.tool');if(!b)return;
  const nt=b.dataset.t==='box'?{t:'box',mor:b.dataset.m}:b.dataset.t==='rel'?{t:'rel',rel:b.dataset.r,side:b.dataset.side}:{t:b.dataset.t,sign:+b.dataset.s};
@@ -1117,7 +1167,7 @@ $('#moves').addEventListener('click',e=>{
 });
 $('#moves').addEventListener('mouseover',e=>{const b=e.target.closest('.mv');if(b){const m=ui.mlist[+b.dataset.i];if(m)setHL(m.ids)}});
 $('#moves').addEventListener('mouseout',e=>{if(e.target.closest('.mv'))setHL([])});
-$('#log').addEventListener('click',e=>{const li=e.target.closest('li');if(li)jump(+li.dataset.i)});
+$('#log').addEventListener('click',e=>{const c=e.target.closest('[data-cmp]');if(c){ui.cmpRef=+c.dataset.cmp;setCompare(true);return}const li=e.target.closest('li');if(li)jump(+li.dataset.i)});
 $('#exSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.compact=b.dataset.x==='c';persist();renderRight()});
 $('#copyTex').addEventListener('click',()=>copy(exprTeX(view(),ui.compact)));
 $('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.mode=b.dataset.mode;if(ui.mode==='rewrite'&&!ui.ctx&&ui.tool&&ui.tool.t!=='pair'&&ui.tool.t!=='rel')ui.tool=null;persist();renderAll()});
@@ -1152,6 +1202,7 @@ document.addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
  if(e.target.closest('input,select,textarea'))return;
  if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setS(true);return}
+ if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setCompare(!ui.cmp);return}
  if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&$('#mpBtn')){e.preventDefault();openPick();return}
  const mod=e.ctrlKey||e.metaKey;
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?jump(hi+1):jump(hi-1);return}
@@ -1562,18 +1613,22 @@ function pngBlob(scale){return new Promise((res,rej)=>{const G=geom(view()),url=
 let pngURL=null;
 function renderModal(){
  const tab=ui.etab,b=$('#mbody'),f=$('#mfoot'),dl=(downloads||!inClaude)?'':' disabled title="Saving files isn’t available in this view"';
- $('#mseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.e===tab));
+ $('#mseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.e===tab));$('#fext').textContent=fextFor(tab);
  if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}
  const note=ui.ctx?`<p class="hint" style="margin:0 0 8px">Exporting the ${ui.ctx.side==='lhs'?'left':'right'} side of the relation you are editing.</p>`:'';
- if(tab==='tikz'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="TikZ code"></textarea>';$('#mtxt').value=tikz();f.innerHTML=`<button class="btn primary" data-a="copy">Copy TikZ</button><button class="btn" data-a="dl" data-n="diagram-tikz.txt"${dl}>Save as .txt</button><span class="hint">Paste inside a figure. Needs \\usepackage{tikz}.</span>`}
- if(tab==='svg'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="SVG source"></textarea>';$('#mtxt').value=exportSVG();f.innerHTML=`<button class="btn primary" data-a="dl" data-n="diagram.svg"${dl}>Save .svg</button><button class="btn" data-a="copy">Copy SVG source</button><span class="hint">White background, labels as vector paths.</span>`}
+ if(tab==='tikz'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="TikZ code"></textarea>';$('#mtxt').value=tikz();f.innerHTML=`<button class="btn primary" data-a="copy">Copy TikZ</button><button class="btn" data-a="dl" data-x="${inClaude?'-tikz.txt':'.tex'}"${dl}>Save as .txt</button><span class="hint">Paste inside a figure. Needs \\usepackage{tikz}.</span>`}
+ if(tab==='svg'){b.innerHTML=note+'<textarea id="mtxt" readonly aria-label="SVG source"></textarea>';$('#mtxt').value=exportSVG();f.innerHTML=`<button class="btn primary" data-a="dl" data-x=".svg"${dl}>Save .svg</button><button class="btn" data-a="copy">Copy SVG source</button><span class="hint">White background, labels as vector paths.</span>`}
  if(tab==='png'){b.innerHTML='<p class="hint">Rendering…</p>';f.innerHTML=`<button class="btn primary" data-a="png"${dl}>Save .png (3×)</button><span class="hint">You can also drag the preview out or right-click it to save.</span>`;
   pngBlob(3).then(bl=>{pngURL=URL.createObjectURL(bl);b.innerHTML=note+`<img src="${pngURL}" alt="Diagram preview">`}).catch(()=>{b.innerHTML='<p class="hint">This browser could not render a PNG. Use the SVG export instead.</p>'})}
- if(tab==='json'){b.innerHTML='<p class="hint" style="margin:0 0 8px">The whole workspace: objects, morphisms, relations and the main diagram.</p><textarea id="mtxt" aria-label="Diagram JSON"></textarea>';$('#mtxt').value=payload();f.innerHTML=`<button class="btn primary" data-a="dl" data-n="diagram.braidboard.json"${dl}>Save .json</button><button class="btn" data-a="copy">Copy</button>${inClaude?'':`<button class="btn" data-a="dl" data-n="defaults.json">Save as defaults.json</button>`}<button class="btn" data-a="loadtxt">Load from text above</button><label class="btn filebtn">Open file…<input type="file" id="mfile" accept=".json,application/json"></label>`}
+ if(tab==='json'){b.innerHTML='<p class="hint" style="margin:0 0 8px">The whole workspace: objects, morphisms, relations and the main diagram.</p><textarea id="mtxt" aria-label="Diagram JSON"></textarea>';$('#mtxt').value=payload();f.innerHTML=`<button class="btn primary" data-a="dl" data-x=".json"${dl}>Save .json</button><button class="btn" data-a="copy">Copy</button>${inClaude?'':`<button class="btn" data-a="dl" data-n="defaults.json">Save as defaults.json</button>`}<button class="btn" data-a="loadtxt">Load from text above</button><label class="btn filebtn">Open file…<input type="file" id="mfile" accept=".json,application/json"></label>`}
 }
-function openModal(){$('#modal').hidden=false;renderModal()}
+function fbase(){let v=($('#fname').value||'').trim().replace(/\.(svg|png|json|tex|txt)$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/^\.+/,'').slice(0,120);return v||'diagram'}
+function fextFor(tab){return tab==='tikz'?(inClaude?'-tikz.txt':'.tex'):tab==='svg'?'.svg':tab==='png'?'.png':'.json'}
+function openModal(){$('#modal').hidden=false;try{const v=localStorage.getItem('braidboard:fname');if(v&&!$('#fname').value)$('#fname').value=v}catch(e){}renderModal()}
 function closeModal(){$('#modal').hidden=true;if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}}
 $('#exp').addEventListener('click',openModal);
+$('#refHead').addEventListener('change',e=>{if(e.target.id==='refSel'){ui.cmpRef=e.target.value==='auto'?null:+e.target.value;renderRef();renderRight()}});
+$('#curHead').addEventListener('click',e=>{if(e.target.id==='cmpClose')setCompare(false)});
 $('#mpop').addEventListener('click',e=>{const b=e.target.closest('.mpi');if(b)choosePick(+b.dataset.i)});
 $('#mpop').addEventListener('input',e=>{if(e.target.id==='mpq'){mpIdx=0;renderPick()}});
 $('#mpop').addEventListener('keydown',e=>{const n=mpItems().length;
@@ -1585,13 +1640,15 @@ document.addEventListener('pointerdown',e=>{if(!$('#mpop').hidden&&!e.target.clo
 window.addEventListener('resize',closePick);
 $('#impFile').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(fl)fl.text().then(fromJSON)});
 $('#mclose').addEventListener('click',closeModal);
+$('#fname').addEventListener('change',()=>{try{localStorage.setItem('braidboard:fname',$('#fname').value.trim())}catch(e){}});
+$('#fname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#mfoot [data-a="dl"],#mfoot [data-a="png"]');if(b&&!b.disabled)b.click()}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#mseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ui.etab=b.dataset.e;renderModal()}});
 $('#mfoot').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,ta=$('#mtxt');
  if(a==='copy')copy(ta.value);
- if(a==='dl')save(b.dataset.n,ta.value);
+ if(a==='dl')save(b.dataset.n||(fbase()+b.dataset.x),ta.value);
  if(a==='loadtxt')fromJSON(ta.value);
- if(a==='png')pngBlob(3).then(bl=>save('diagram.png',bl)).catch(()=>toast('Could not render a PNG here',true));
+ if(a==='png')pngBlob(3).then(bl=>save(fbase()+'.png',bl)).catch(()=>toast('Could not render a PNG here',true));
 });
 $('#mfoot').addEventListener('change',e=>{if(e.target.id!=='mfile')return;const fl=e.target.files[0];if(!fl)return;fl.text().then(fromJSON)});
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
