@@ -132,6 +132,22 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
 .tool .mjw{font-size:18px}
 .tool .sw{width:10px;height:10px;border-radius:3px;flex:none}
 .tool.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent)}
+.tool .cnt{font-size:11px;color:var(--mute);background:var(--soft);border-radius:8px;padding:0 6px;font-variant-numeric:tabular-nums}
+.tool.on .cnt{color:inherit}
+.mpop{position:fixed;z-index:25;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;display:flex;flex-direction:column;overflow:hidden}
+.mpop[hidden]{display:none}
+.mpop input{margin:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;background:var(--paper)}
+#mpl{overflow:auto;padding:0 6px 8px}
+.mph{font-size:12px;font-weight:600;color:var(--mute);padding:8px 6px 4px}
+.mpi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 8px;min-height:40px;font-size:18px}
+.mpi:hover,.mpi.kb{background:var(--soft)}
+.mpi.on{background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent)}
+.mpi .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.mpi .sw.rel{background:var(--rel)}
+.mpi .tag{font-size:12px;color:var(--mute);margin-left:auto}
+.mprow.pick{cursor:pointer;border-radius:8px;padding-left:4px;margin-left:-4px}
+.mprow.pick:hover{background:var(--soft)}
+.mprow.pick.on{background:color-mix(in srgb,var(--accent) 12%,var(--paper))}
 .tool.simp{border-color:color-mix(in srgb,var(--good) 50%,var(--line));color:var(--good);font-weight:600}
 .tool svg{flex:none}
 .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
@@ -338,6 +354,7 @@ input.ty{font:15px ui-monospace,SFMono-Regular,Menlo,monospace;width:100%}
   <div class="mfoot"><span class="hint" style="margin:0">Click an example to add it to the box, then Apply.</span></div>
  </div>
 </div>
+<div id="mpop" class="mpop" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 {
@@ -784,18 +801,57 @@ function renderCtx(){
  const stt=relStatus(st,R);
  e.innerHTML=`<span class="t">Editing relation ${mj(R.name)}</span><div class="seg small" id="sideSeg"><button data-side="lhs" class="${ui.ctx.side==='lhs'?'on':''}">Left side</button><button data-side="rhs" class="${ui.ctx.side==='rhs'?'on':''}">Right side</button></div><button class="btn sm" id="copySide">Copy this side to the other</button><span class="st" style="color:${stt.ok?'var(--good)':'var(--bad)'}">${esc(stt.msg)}</span><span class="grow"></span><button class="btn sm primary" id="ctxDone">Back to diagram</button>`;
 }
+function relTools(D){const out=[];
+ for(const R of D.relations||[]){if(ui.ctx&&ui.ctx.rel===R.id||!relStatus(D,R).ok)continue;
+  for(const[side,other]of [['rhs','lhs'],['lhs','rhs']])if(!R[side].layers.length&&R[other].layers.length)out.push({R,side:other})}
+ return out}
+function pickBtn(D){
+ const t=ui.tool,act=t&&(t.t==='box'||t.t==='rel');let lbl='Morphism';
+ if(t&&t.t==='box'){const m=mor(D,t.mor);if(m)lbl=`<span class="sw" style="background:${m.color}"></span>${mj(tex(m.name))}`}
+ if(t&&t.t==='rel'){const R=(D.relations||[]).find(r=>r.id===t.rel);if(R)lbl=`+ ${mj(R.name)}`}
+ const n=(ui.mode==='build'||ui.ctx?D.morphisms.length:0)+relTools(D).length;
+ return `<button class="tool${act?' on':''}" id="mpBtn" aria-haspopup="listbox" aria-expanded="${!$('#mpop').hidden}" title="Choose a morphism to insert (M)">${lbl}<span class="cnt">${n}</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>`;
+}
+let mpIdx=0;
+function mpItems(){
+ const D=view(),q=($('#mpq')?$('#mpq').value:'').trim().toLowerCase(),out=[];
+ const hit=(...xs)=>!q||xs.some(x=>String(x).toLowerCase().includes(q));
+ if(ui.mode==='build'||ui.ctx)for(const m of D.morphisms){if(hit(m.name,plain(m.name),typesTxt(D,m.dom),typesTxt(D,m.cod),plain(typesTxt(D,m.dom)),plain(typesTxt(D,m.cod))))out.push({t:'box',mor:m.id,m})}
+ for(const x of relTools(D))if(hit(x.R.name,plain(x.R.name)))out.push({t:'rel',rel:x.R.id,side:x.side,R:x.R});
+ return out;
+}
+function renderPick(){
+ const D=view(),items=mpItems(),list=$('#mpl');if(!list)return;
+ mpIdx=Math.max(0,Math.min(mpIdx,items.length-1));
+ let h='',lastT='';
+ items.forEach((it,i)=>{
+  if(it.t!==lastT){h+=`<div class="mph">${it.t==='box'?'Morphisms':'Insert by a relation'}</div>`;lastT=it.t}
+  const sel=ui.tool&&ui.tool.t===it.t&&(it.t==='box'?ui.tool.mor===it.mor:ui.tool.rel===it.rel);
+  h+=it.t==='box'?`<button class="mpi${i===mpIdx?' kb':''}${sel?' on':''}" data-i="${i}" role="option"><span class="sw" style="background:${it.m.color}"></span>${mj(`{${tex(it.m.name)}}\\colon ${typesTeX(D,it.m.dom)}\\to ${typesTeX(D,it.m.cod)}`)}</button>`
+   :`<button class="mpi${i===mpIdx?' kb':''}${sel?' on':''}" data-i="${i}" role="option"><span class="sw rel"></span>${mj(it.R.name)}<span class="tag">${it.side==='lhs'?'left':'right'} side</span></button>`;
+ });
+ list.innerHTML=h||'<p class="hint" style="margin:8px">Nothing matches. Add morphisms in the left panel.</p>';
+ const k=list.querySelector('.kb');if(k)k.scrollIntoView({block:'nearest'});
+}
+function openPick(){
+ const b=$('#mpBtn');if(!b)return;const p=$('#mpop'),r=b.getBoundingClientRect();
+ p.hidden=false;p.innerHTML=`<input id="mpq" type="search" placeholder="Search by name or type" autocomplete="off" spellcheck="false" aria-label="Search morphisms"><div id="mpl" role="listbox"></div>`;
+ const w=Math.min(380,window.innerWidth-16);p.style.width=w+'px';p.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';p.style.top=(r.bottom+6)+'px';
+ p.style.maxHeight=Math.max(200,window.innerHeight-r.bottom-20)+'px';
+ const cur=mpItems().findIndex(it=>ui.tool&&ui.tool.t===it.t&&(it.t==='box'?ui.tool.mor===it.mor:ui.tool.rel===it.rel));mpIdx=cur>=0?cur:0;
+ renderPick();b.setAttribute('aria-expanded','true');$('#mpq').focus();
+}
+function closePick(){const p=$('#mpop');if(p.hidden)return;p.hidden=true;p.innerHTML='';const b=$('#mpBtn');if(b)b.setAttribute('aria-expanded','false')}
+function choosePick(i){const it=mpItems()[i];if(!it)return;ui.tool=it.t==='box'?{t:'box',mor:it.mor}:{t:'rel',rel:it.rel,side:it.side};ui.sel=null;closePick();renderTools();renderRight();renderSVG();status(hint())}
 function renderTools(){
  const t=ui.tool,on=c=>c?' on':'',D=view();let h='';
  if(ui.mode==='build'||ui.ctx){
   h+=`<span class="tl">Insert</span><button class="tool${on(t&&t.t==='x'&&t.sign>0)}" data-t="x" data-s="1" title="Crossing σ: the left strand passes over">${icoX(1)}<span class="mjw" style="font-family:var(--math);font-style:italic">σ</span></button><button class="tool${on(t&&t.t==='x'&&t.sign<0)}" data-t="x" data-s="-1" title="Crossing σ⁻¹: the right strand passes over">${icoX(-1)}<span class="mjw" style="font-family:var(--math);font-style:italic">σ⁻¹</span></button>`;
-  D.morphisms.forEach(m=>h+=`<button class="tool${on(t&&t.t==='box'&&t.mor===m.id)}" data-t="box" data-m="${esc(m.id)}" title="${esc(plain(m.name))} : ${esc(plain(typesTxt(D,m.dom)))} → ${esc(plain(typesTxt(D,m.cod)))}"><span class="sw" style="background:${m.color}"></span>${mj(tex(m.name))}</button>`);
+  h+=pickBtn(D);
   h+='<span class="sep"></span>';
  }
  h+=`<button class="tool${on(t&&t.t==='pair')}" data-t="pair" data-s="1" title="Insert σσ⁻¹, which equals the identity">${icoX(1)}σσ⁻¹</button>`;
- for(const R of D.relations||[]){
-  if(ui.ctx&&ui.ctx.rel===R.id||!relStatus(D,R).ok)continue;
-  for(const[side,other]of [['rhs','lhs'],['lhs','rhs']])if(!R[side].layers.length&&R[other].layers.length)h+=`<button class="tool${on(t&&t.t==='rel'&&t.rel===R.id)}" data-t="rel" data-r="${esc(R.id)}" data-side="${other}" title="Insert the other side of this relation where its side is an identity">+ ${mj(R.name)}</button>`;
- }
+ if(!(ui.mode==='build'||ui.ctx)&&relTools(D).length)h+=pickBtn(D);
  h+=`<button class="tool simp" id="simp" title="Cancel σσ⁻¹ pairs and apply relations that shorten the diagram, until nothing changes">Simplify</button>`;
  h+=`<span class="grow"></span><button class="zb" data-z="-" aria-label="Zoom out">−</button><span class="zv">${Math.round(ui.zoom*100)}%</span><button class="zb" data-z="+" aria-label="Zoom in">+</button><button class="zb" data-z="fit">Fit</button>`;
  $('#tools').innerHTML=h;
@@ -1042,6 +1098,7 @@ $('#tools').addEventListener('click',e=>{
  const z=e.target.closest('[data-z]');
  if(z){if(z.dataset.z==='fit')return fit();ui.zoom=Math.max(0.3,Math.min(3,Math.round((ui.zoom+(z.dataset.z==='+'?0.1:-0.1))*10)/10));renderTools();renderSVG();return}
  if(e.target.closest('#simp')){const D=view(),r=simplify(D);if(!r.changed){toast('Nothing simplifies with the current rules');return}ui.sel=null;commitD({...D,layers:r.layers},r.label,'move');return}
+ if(e.target.closest('#mpBtn')){$('#mpop').hidden?openPick():closePick();return}
  const b=e.target.closest('.tool');if(!b)return;
  const nt=b.dataset.t==='box'?{t:'box',mor:b.dataset.m}:b.dataset.t==='rel'?{t:'rel',rel:b.dataset.r,side:b.dataset.side}:{t:b.dataset.t,sign:+b.dataset.s};
  const same=ui.tool&&ui.tool.t===nt.t&&ui.tool.sign===nt.sign&&ui.tool.mor===nt.mor&&ui.tool.rel===nt.rel;
@@ -1095,6 +1152,7 @@ document.addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
  if(e.target.closest('input,select,textarea'))return;
  if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setS(true);return}
+ if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&$('#mpBtn')){e.preventDefault();openPick();return}
  const mod=e.ctrlKey||e.metaKey;
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?jump(hi+1):jump(hi-1);return}
  if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();jump(hi+1);return}
@@ -1131,6 +1189,7 @@ $('#left').addEventListener('change',e=>{
  if(Dt.rn){const v=t.value.trim();if(!v){renderLeft();return}const ns=clone(st),R=ns.relations.find(r=>r.id===Dt.rn),old=R.name;R.name=v;commit(ns,`Rename relation ${M(old)} to ${M(v)}`,'style');return}
 });
 $('#left').addEventListener('click',e=>{
+ const pr=e.target.closest('[data-pick]');if(pr&&!e.target.closest('input')){const id=pr.dataset.pick,same=ui.tool&&ui.tool.t==='box'&&ui.tool.mor===id;ui.tool=same?null:{t:'box',mor:id};ui.sel=null;renderTools();renderLeft();renderRight();renderSVG();status(hint());return}
  const t=e.target.closest('button');if(!t)return;const Dt=t.dataset,D=view(),D2=clone(D);
  if(t.id==='addObj'){let n='';for(const c of 'ABCDEFGHJKLMNPQRSTUVWXYZ')if(!D.objects.some(x=>x.name===c)){n=c;break}if(!n)n='X_{'+D.objects.length+'}';
   D2.objects.push({id:uid('o'),name:n,color:PAL[D.objects.length%PAL.length]});commitD(D2,`Add object ${M(n)}`,'style');return}
@@ -1247,7 +1306,8 @@ function morPreview(){
  $('#morErr').textContent=r.errs.join('\n');$('#morErr').style.whiteSpace='pre-line';
  const S2={...D,objects:r.objs};
  $('#mors').innerHTML=r.list.map(p=>{const live=!p.isNew&&D.morphisms.some(m=>m.id===p.id);
-  return `<div class="mprow">${live&&!ui.morDirty?`<input type="color" value="${p.color}" data-mc="${esc(p.id)}" aria-label="Colour">`:`<span class="sw" style="background:${p.color}"></span>`}${mj(`{${tex(p.name)}}\\colon ${typesTeX(S2,p.dom)}\\to ${typesTeX(S2,p.cod)}`)}${p.isNew?'<span class="tag">new</span>':p.renamed?'<span class="tag">renamed</span>':''}${p.tpl?`<span class="tag">line ${p.line}</span>`:''}</div>`}).join('')+(r.newObjs.length?`<div class="mprow"><span class="tag">New objects: ${r.newObjs.map(o=>esc(plain(o.name))).join(', ')}</span></div>`:'');
+  const pk=live&&!ui.morDirty&&(ui.mode==='build'||ui.ctx),onT=ui.tool&&ui.tool.t==='box'&&ui.tool.mor===p.id;
+  return `<div class="mprow${pk?' pick':''}${pk&&onT?' on':''}"${pk?` data-pick="${esc(p.id)}" title="Click to insert this morphism"`:''}>${live&&!ui.morDirty?`<input type="color" value="${p.color}" data-mc="${esc(p.id)}" aria-label="Colour">`:`<span class="sw" style="background:${p.color}"></span>`}${mj(`{${tex(p.name)}}\\colon ${typesTeX(S2,p.dom)}\\to ${typesTeX(S2,p.cod)}`)}${p.isNew?'<span class="tag">new</span>':p.renamed?'<span class="tag">renamed</span>':''}${p.tpl?`<span class="tag">line ${p.line}</span>`:''}</div>`}).join('')+(r.newObjs.length?`<div class="mprow"><span class="tag">New objects: ${r.newObjs.map(o=>esc(plain(o.name))).join(', ')}</span></div>`:'');
 }
 function applyMorText(){
  const D=view(),r=parseMorText(D,$('#morText').value);
@@ -1514,6 +1574,15 @@ function renderModal(){
 function openModal(){$('#modal').hidden=false;renderModal()}
 function closeModal(){$('#modal').hidden=true;if(pngURL){URL.revokeObjectURL(pngURL);pngURL=null}}
 $('#exp').addEventListener('click',openModal);
+$('#mpop').addEventListener('click',e=>{const b=e.target.closest('.mpi');if(b)choosePick(+b.dataset.i)});
+$('#mpop').addEventListener('input',e=>{if(e.target.id==='mpq'){mpIdx=0;renderPick()}});
+$('#mpop').addEventListener('keydown',e=>{const n=mpItems().length;
+ if(e.key==='ArrowDown'){e.preventDefault();mpIdx=Math.min(n-1,mpIdx+1);renderPick()}
+ else if(e.key==='ArrowUp'){e.preventDefault();mpIdx=Math.max(0,mpIdx-1);renderPick()}
+ else if(e.key==='Enter'){e.preventDefault();choosePick(mpIdx)}
+ else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePick();const b=$('#mpBtn');if(b)b.focus()}});
+document.addEventListener('pointerdown',e=>{if(!$('#mpop').hidden&&!e.target.closest('#mpop')&&!e.target.closest('#mpBtn'))closePick()});
+window.addEventListener('resize',closePick);
 $('#impFile').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(fl)fl.text().then(fromJSON)});
 $('#mclose').addEventListener('click',closeModal);
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
